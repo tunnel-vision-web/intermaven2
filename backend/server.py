@@ -13,7 +13,7 @@ try:
         public_router, crm_router, admin_router, geo_router, pricing_router,
         careers_router,
         sso_router, sso_api_router, wizard_router, strategies_router, channels_router, avatar_router, cms_router,
-        distro_router, hosting_router, crm_smart_router, personas_router, support_router, social_ai_router, brandkit_router, affiliates_router, contracts_router, invoices_router, events_api_router, grants_router, sentinel_router, seo_router, marketplace_router,
+        distro_router, hosting_router, crm_smart_router, personas_router, support_router, social_ai_router, brandkit_router, affiliates_router, contracts_router, invoices_router, events_api_router, grants_router, sentinel_router, seo_router, marketplace_router, connect_router, billing_router,
     )
 except ModuleNotFoundError:
     from backend.config import logger
@@ -23,7 +23,7 @@ except ModuleNotFoundError:
         public_router, crm_router, admin_router, geo_router, pricing_router,
         careers_router,
         sso_router, sso_api_router, wizard_router, strategies_router, channels_router, avatar_router, cms_router,
-        distro_router, hosting_router, crm_smart_router, personas_router, support_router, social_ai_router, brandkit_router, affiliates_router, contracts_router, invoices_router, events_api_router, grants_router, sentinel_router, seo_router, marketplace_router,
+        distro_router, hosting_router, crm_smart_router, personas_router, support_router, social_ai_router, brandkit_router, affiliates_router, contracts_router, invoices_router, events_api_router, grants_router, sentinel_router, seo_router, marketplace_router, connect_router, billing_router,
     )
 
 load_dotenv()
@@ -190,6 +190,8 @@ app.include_router(grants_router)
 app.include_router(sentinel_router)
 app.include_router(seo_router)
 app.include_router(marketplace_router)
+app.include_router(connect_router)
+app.include_router(billing_router)
 
 # ============== SEED CURATED CONTENT ==============
 try:

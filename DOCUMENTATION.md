@@ -1484,3 +1484,17 @@ Mother-CMS is positioned as a **product differentiator** in addition to internal
 - **Tool Page & 1-Step Sign-Up (`AppLandingPage.js`, `AuthFormContent.js`, `authRedirect.js`, `Dashboard.js`, `backend/schemas.py`, `backend/routes/auth.py`):**
   - Updated Tool pages (`/brandkit`, etc.) with `‹ All tools`, `Start free with {tool}`, `What you get`, and an `Example result` preview.
   - Simplified registration to 1 screen (`Email`, `Password`, single Terms & Privacy checkbox), made `first_name` optional on `UserCreate`, and wired `preselectedApp` / `?tool=` / `?panel=` deep-linking so users land directly in the clicked tool inside `/dashboard`.
+
+## 15.10 December 15, 2026 Stripe Payments, Connect v2 & Usage-Based Billing
+- **Hardened Checkout & Webhooks (`backend/routes/payments.py`):**
+  - Removed hardcoded `payment_method_types=["card"]` in `POST /api/payments/initiate` so Stripe **Dynamic Payment Methods**, **Link**, and **Adaptive Pricing** optimize conversion automatically.
+  - Added `idempotency_key` support on `PaymentInitiate` and `stripe.checkout.Session.create`, plus stored `stripe_session_url`, `stripe_currency`, and `stripe_unit_amount` for verification.
+  - Hardened `POST /api/payments/stripe-webhook` and `GET /api/payments/verify/{transaction_id}` with fresh `stripe.checkout.Session.retrieve` reconciliation, amount/session/metadata validation, `db.stripe_webhook_events` deduplication, `500` retry responses when a transaction record is not ready yet, compare-and-set status guards, and `customer.subscription.*` syncing.
+- **Stripe Connect v2 Marketplace & Payouts (`backend/routes/connect.py`, `backend/routes/affiliates.py`, `backend/server.py`):**
+  - Added `/api/connect` endpoints: `POST /api/connect/accounts` (v2 `configuration.recipient` with `stripe_transfers`, Express Dashboard, and platform-owned pricing/loss liability), `GET /api/connect/accounts/me`, `POST /api/connect/account-session` (for `@stripe/connect-js` embedded onboarding/payouts/notification banner), `POST /api/connect/login-link`, `POST /api/connect/transfers` (with active `stripe_transfers` capability guard), and `POST /api/connect/tip-checkout` (Destination Charge Checkout for creator tipping).
+  - Wired `execute_batch_payout` in `backend/routes/affiliates.py` to execute real Stripe Transfers via `transfer_to_connected_account(...)` for `stripe` payouts.
+- **Usage-Based Billing & AI Metering (`backend/routes/billing.py`, `backend/routes/ai.py`):**
+  - Added `/api/billing` endpoints: `POST /api/billing/subscriptions/checkout`, `POST /api/billing/portal`, `POST /api/billing/usage`, and `GET /api/billing/status`, backed by `ensure_stripe_customer(...)` and `record_stripe_usage(...)` (`v1.billing.meter_events.create`).
+  - Wired `record_stripe_usage(...)` into `backend/routes/ai.py` so paid AI runs emit deduplicated `intermaven_ai_credits` meter events (`ai_run_<id>`) when a user has a `stripe_customer_id`.
+  - New env vars: `STRIPE_USAGE_METER_EVENT_NAME` (default `intermaven_ai_credits`) and `STRIPE_USAGE_PRICE_ID` (optional default metered/recurring Price ID).
+  - Verified with `python -m pytest tests/test_stripe_usage_billing.py tests/test_stripe_connect.py tests/test_stripe_checkout_webhooks.py tests/test_payments.py -v` (12/12 passing).

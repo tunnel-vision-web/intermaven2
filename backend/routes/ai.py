@@ -238,12 +238,23 @@ async def generate_ai_content(request: AIGenerateRequest, current_user: dict = D
                 {"$inc": {"credits": -cost, "ai_runs": 1}}
             )
 
-        db.ai_runs.insert_one({
+        run_res = db.ai_runs.insert_one({
             "user_id": current_user["_id"],
             "tool_id": tool_id,
             "cost": cost,
             "created_at": datetime.now(timezone.utc)
         })
+
+        if cost > 0 and current_user.get("stripe_customer_id"):
+            try:
+                from routes.billing import record_stripe_usage
+                record_stripe_usage(
+                    current_user,
+                    units=cost,
+                    identifier=f"ai_run_{run_res.inserted_id}",
+                )
+            except Exception:
+                pass
 
         output_id = save_ai_output(
             user_id=current_user["_id"],

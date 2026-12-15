@@ -253,16 +253,18 @@ export const HELP_ARTICLES = [
     appId: 'settings',
     appTitle: 'Settings & Billing',
     category: 'Account',
-    readTime: '3 min read',
-    title: 'Managing Personas, Portals, Mobile Payments & Security',
-    summary: 'Switch between Business and Creative personas, link M-Pesa/cards, and update your profile.',
-    content: `Your Settings hub controls your cross-platform identity across Intermaven, TuneMavens, TuneStream, and SyncMavens.
+    readTime: '4 min read',
+    title: 'Managing Personas, Stripe Billing, Connect Payouts & Mobile Money',
+    summary: 'Switch between Business and Creative personas, pay via Stripe or M-Pesa/Pesapal, set up creator payouts, and manage usage-based credits.',
+    content: `Your Settings hub controls your cross-platform identity, billing, and payouts across Intermaven, TuneMavens, TuneStream, and SyncMavens.
 
 1. Persona & Portals: Switch your active persona anytime from the top bar or Settings → Profile.
-2. Billing & Mobile Payments: Manage your plan, view beta credit balances, and link M-Pesa / Mobile Money or cards.`,
+2. Billing & Subscriptions: Purchase credit packs or subscribe to usage-based AI plans via Stripe Checkout (cards, Link, and local payment methods) or M-Pesa / Pesapal, and manage invoices in the Stripe Customer Portal.
+3. Creator & Affiliate Payouts (Stripe Connect): Onboard your Stripe Connect payout account to receive tips from TuneStream, sync licensing proceeds, and affiliate payouts directly to your bank.`,
     suggestedQuestions: [
       'How do I switch between Business and Creative personas?',
-      'How do I add Mobile Payments (M-Pesa) to Billing?',
+      'How do I pay with Stripe, M-Pesa, or Pesapal and manage my subscription?',
+      'How do creators and affiliates set up Stripe Connect payouts?',
     ],
   },
   {

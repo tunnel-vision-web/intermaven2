@@ -117,6 +117,67 @@ class PaymentInitiate(BaseModel):
     phone: Optional[str] = None
     callback_url: str
     method: Optional[str] = "auto"  # auto | stripe | pesapal | mpesa
+    idempotency_key: Optional[str] = None
+
+
+def _compute_stripe_unit_amount(amount: float, currency: str) -> int:
+    """Convert a major-unit amount into Stripe's smallest currency unit."""
+    if currency.upper() in ZERO_DECIMAL_CURRENCIES:
+        return int(round(amount))
+    return int(round(amount * 100))
+
+
+def _stripe_session_matches_transaction(sess: dict, transaction: dict) -> bool:
+    """Verify session ID, metadata transaction_id, and same-currency amount match the stored transaction."""
+    stored_sid = transaction.get("stripe_session_id")
+    sess_id = sess.get("id") if isinstance(sess, dict) else getattr(sess, "id", None)
+    if stored_sid and sess_id and stored_sid != sess_id:
+        return False
+
+    metadata = (sess.get("metadata") if isinstance(sess, dict) else getattr(sess, "metadata", None)) or {}
+    meta_tx_id = metadata.get("transaction_id")
+    if meta_tx_id and meta_tx_id != str(transaction["_id"]):
+        return False
+
+    sess_currency = ((sess.get("currency") if isinstance(sess, dict) else getattr(sess, "currency", None)) or "").lower()
+    tx_currency = (transaction.get("stripe_currency") or transaction.get("currency") or "").lower()
+    expected_amount = transaction.get("stripe_unit_amount")
+    sess_amount = sess.get("amount_total") if isinstance(sess, dict) else getattr(sess, "amount_total", None)
+    if expected_amount is not None and sess_currency and tx_currency and sess_currency == tx_currency:
+        if sess_amount is not None and int(sess_amount) != int(expected_amount):
+            return False
+
+    return True
+
+
+def _reconcile_stripe_session(transaction: dict, stripe_sid: str) -> str:
+    """Retrieve the latest Checkout Session from Stripe and reconcile local transaction state.
+
+    Returns the resulting status ('completed', 'expired', 'failed', 'pending', or 'mismatch').
+    """
+    sess = stripe.checkout.Session.retrieve(stripe_sid)
+    if not _stripe_session_matches_transaction(sess, transaction):
+        return "mismatch"
+
+    if not transaction.get("stripe_session_id"):
+        db.transactions.update_one(
+            {"_id": transaction["_id"], "stripe_session_id": {"$exists": False}},
+            {"$set": {"gateway": "stripe", "stripe_session_id": stripe_sid}},
+        )
+
+    payment_status = sess.get("payment_status") if isinstance(sess, dict) else getattr(sess, "payment_status", None)
+    session_status = sess.get("status") if isinstance(sess, dict) else getattr(sess, "status", None)
+
+    if payment_status == "paid":
+        deliver_plan_entitlement(transaction)
+        return "completed"
+    if session_status == "expired":
+        db.transactions.update_one(
+            {"_id": transaction["_id"], "status": "pending"},
+            {"$set": {"status": "expired", "updated_at": datetime.now(timezone.utc)}},
+        )
+        return "expired"
+    return transaction.get("status", "pending")
 
 
 @router.get("/methods")
@@ -152,6 +213,19 @@ async def initiate_payment(
     canonical_amount = server_priced["amount"]
     credits_to_add = get_plan_credits(plan_id)
     preferred_method = (payment.method or "auto").lower().strip()
+    client_idem_key = (payment.idempotency_key or "").strip() or None
+
+    if client_idem_key:
+        existing_tx = db.transactions.find_one({
+            "user_id": current_user["_id"],
+            "idempotency_key": client_idem_key,
+        })
+        if existing_tx and existing_tx.get("stripe_session_url"):
+            return {
+                "success": True,
+                "transaction_id": str(existing_tx["_id"]),
+                "redirect_url": existing_tx["stripe_session_url"],
+            }
 
     transaction = {
         "user_id": current_user["_id"],
@@ -163,6 +237,8 @@ async def initiate_payment(
         "status": "pending",
         "created_at": datetime.now(timezone.utc),
     }
+    if client_idem_key:
+        transaction["idempotency_key"] = client_idem_key
     result = db.transactions.insert_one(transaction)
     transaction_id = str(result.inserted_id)
 
@@ -261,13 +337,8 @@ async def initiate_payment(
     if preferred_method in ("auto", "stripe") and _stripe_configured():
         try:
             stripe_cur = target_currency.lower()
-            unit_amount = (
-                int(round(canonical_amount))
-                if target_currency in ZERO_DECIMAL_CURRENCIES
-                else int(round(canonical_amount * 100))
-            )
+            unit_amount = _compute_stripe_unit_amount(canonical_amount, target_currency)
             session = stripe.checkout.Session.create(
-                payment_method_types=["card"],
                 line_items=[{
                     "price_data": {
                         "currency": stripe_cur,
@@ -286,10 +357,19 @@ async def initiate_payment(
                     "user_id": str(current_user["_id"]),
                     "plan": plan_id,
                 },
+                idempotency_key=f"checkout_session_{client_idem_key or transaction_id}",
             )
             db.transactions.update_one(
                 {"_id": result.inserted_id},
-                {"$set": {"gateway": "stripe", "stripe_session_id": session.id}},
+                {
+                    "$set": {
+                        "gateway": "stripe",
+                        "stripe_session_id": session.id,
+                        "stripe_session_url": session.url,
+                        "stripe_currency": stripe_cur,
+                        "stripe_unit_amount": unit_amount,
+                    }
+                },
             )
             return {
                 "success": True,
@@ -408,18 +488,22 @@ async def verify_payment(
             "credits_added": transaction.get("credits_to_add", 0),
         }
 
-    stripe_sid = session_id or transaction.get("stripe_session_id")
+    stripe_sid = transaction.get("stripe_session_id") or session_id
+    if session_id and transaction.get("stripe_session_id") and session_id != transaction.get("stripe_session_id"):
+        raise HTTPException(status_code=400, detail="Session mismatch for transaction")
+
     if stripe_sid and _stripe_configured():
         try:
-            sess = stripe.checkout.Session.retrieve(stripe_sid)
-            if getattr(sess, "payment_status", None) == "paid":
-                deliver_plan_entitlement(transaction)
+            reconciled = _reconcile_stripe_session(transaction, stripe_sid)
+            if reconciled == "completed":
                 return {
                     "success": True,
                     "status": "completed",
                     "plan": transaction.get("plan"),
                     "credits_added": transaction.get("credits_to_add", 0),
                 }
+            if reconciled in ("expired", "mismatch"):
+                return {"success": False, "status": reconciled}
         except Exception:
             pass
 
@@ -517,14 +601,79 @@ async def stripe_webhook(request: Request):
     except stripe.error.SignatureVerificationError:
         raise HTTPException(status_code=400, detail="Invalid signature")
 
-    if event["type"] == "checkout.session.completed":
-        session = event["data"]["object"]
-        metadata = session.get("metadata", {})
+    event_id = event.get("id")
+    if event_id and db.stripe_webhook_events.find_one({"event_id": event_id}):
+        return {"success": True, "duplicate": True}
+
+    event_type = event.get("type")
+    if event_type in (
+        "checkout.session.completed",
+        "checkout.session.async_payment_succeeded",
+        "checkout.session.async_payment_failed",
+        "checkout.session.expired",
+    ):
+        session_obj = event["data"]["object"]
+        session_id = session_obj.get("id")
+        metadata = session_obj.get("metadata") or {}
         transaction_id = metadata.get("transaction_id")
+
+        transaction = None
         if transaction_id:
-            transaction = db.transactions.find_one({"_id": ObjectId(transaction_id)})
-            if transaction:
-                deliver_plan_entitlement(transaction)
+            try:
+                transaction = db.transactions.find_one({"_id": ObjectId(transaction_id)})
+            except Exception:
+                raise HTTPException(status_code=400, detail="Invalid transaction_id in metadata")
+        if not transaction and session_id:
+            transaction = db.transactions.find_one({"stripe_session_id": session_id})
+
+        if not transaction:
+            # Record may not be committed yet; return 500 so Stripe retries.
+            raise HTTPException(status_code=500, detail="Transaction record not ready")
+
+        if session_id and _stripe_configured():
+            reconciled = _reconcile_stripe_session(transaction, session_id)
+            if reconciled == "mismatch":
+                raise HTTPException(status_code=400, detail="Stripe session mismatch")
+            if event_type == "checkout.session.async_payment_failed" and reconciled == "pending":
+                db.transactions.update_one(
+                    {"_id": transaction["_id"], "status": "pending"},
+                    {"$set": {"status": "failed", "updated_at": datetime.now(timezone.utc)}},
+                )
+    elif event_type in (
+        "customer.subscription.created",
+        "customer.subscription.updated",
+        "customer.subscription.deleted",
+    ):
+        sub_obj = event["data"]["object"]
+        sub_id = sub_obj.get("id")
+        if sub_id and _stripe_configured():
+            fresh_sub = stripe.Subscription.retrieve(sub_id)
+            customer_id = fresh_sub.get("customer")
+            sub_status = fresh_sub.get("status")
+            if customer_id:
+                db.users.update_one(
+                    {"stripe_customer_id": customer_id},
+                    {
+                        "$set": {
+                            "stripe_subscription_id": sub_id,
+                            "stripe_subscription_status": sub_status,
+                            "updated_at": datetime.now(timezone.utc),
+                        }
+                    },
+                )
+
+    if event_id:
+        db.stripe_webhook_events.update_one(
+            {"event_id": event_id},
+            {
+                "$setOnInsert": {
+                    "event_id": event_id,
+                    "type": event_type,
+                    "processed_at": datetime.now(timezone.utc),
+                }
+            },
+            upsert=True,
+        )
 
     return {"success": True}
 

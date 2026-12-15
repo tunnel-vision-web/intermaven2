@@ -1097,12 +1097,37 @@ def execute_batch_payout(payload: BatchPayoutRequest, user=Depends(get_current_u
     batch_id = f"batch_{uuid.uuid4().hex[:8]}"
     total_disbursed = 0.0
     paid_count = 0
+    skipped_stripe = []
     now_iso = datetime.now(timezone.utc).isoformat()
 
     for aff in affiliates_to_pay:
         amt = aff.get("pending_payout", 0.0)
         if amt <= 0:
             continue
+
+        rail = (payload.method if payload.method != "auto" else aff.get("payout_method") or "mpesa").lower()
+        if rail == "stripe":
+            stripe_acct_id = aff.get("stripe_account_id")
+            if not stripe_acct_id and aff.get("email"):
+                linked_user = db.users.find_one({"email": aff["email"]})
+                stripe_acct_id = (linked_user or {}).get("stripe_connect_account_id")
+            if not stripe_acct_id:
+                skipped_stripe.append({"affiliate_id": aff.get("id"), "reason": "no_connect_account"})
+                continue
+            try:
+                from routes.connect import transfer_to_connected_account
+                transfer_to_connected_account(
+                    account_id=stripe_acct_id,
+                    amount_cents=int(round(amt * 100)),
+                    currency="usd",
+                    idempotency_key=f"aff_payout_{batch_id}_{aff.get('id') or aff['_id']}",
+                    transfer_group=batch_id,
+                    metadata={"affiliate_id": str(aff.get("id") or aff["_id"]), "batch_id": batch_id},
+                )
+            except Exception as stripe_err:
+                logger.warning(f"Stripe Connect transfer failed for affiliate {aff.get('id')}: {stripe_err}")
+                skipped_stripe.append({"affiliate_id": aff.get("id"), "reason": str(stripe_err)})
+                continue
 
         # Move pending to paid
         db.affiliates.update_one(
@@ -1146,6 +1171,7 @@ def execute_batch_payout(payload: BatchPayoutRequest, user=Depends(get_current_u
         "batch_id": batch_id,
         "affiliates_paid": paid_count,
         "total_disbursed_usd": round(total_disbursed, 2),
+        "skipped_stripe": skipped_stripe,
         "timestamp": now_iso
     }
 

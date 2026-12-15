@@ -33,6 +33,8 @@ from .grants import router as grants_router
 from .sentinel import router as sentinel_router
 from .seo import router as seo_router
 from .marketplace import router as marketplace_router
+from .connect import router as connect_router
+from .billing import router as billing_router
 
 __all__ = [
     "auth_router",
@@ -71,4 +73,6 @@ __all__ = [
     "grants_router",
     "sentinel_router",
     "seo_router",
+    "connect_router",
+    "billing_router",
 ]
