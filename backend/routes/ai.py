@@ -109,7 +109,7 @@ Create a complete brand kit with:
 4. COLOUR DIRECTION
 5. POSITIONING STATEMENT
 6. BRAND PERSONALITY (5 adjectives + anti-adjective)
-Be specific to African/Nairobi market.""",
+Tailor the kit to the target audience and market.""",
 
     "musicbio": lambda v: f"""Music PR professional placing African artists internationally.
 Artist: {v.get('artist', '')} Genre: {v.get('genre', '')} Origin: {v.get('origin', '')} Story: {v.get('story', '')} Tone: {v.get('tone', '')} Extra: {v.get('extra', '')}
@@ -127,14 +127,14 @@ Topic: {v.get('topic', '')} Platform: {v.get('platform', '')} Goal: {v.get('goal
 Create:
 1. 3 caption variations for {v.get('platform', 'the platform')}
 2. 8 relevant hashtags
-3. Best posting time for Nairobi audiences
+3. Best posting time for the target audience
 4. One engagement tip""",
 
     "pressrelease": lambda v: f"""Senior PR director writing a newsroom-ready press release.
 Announcement Type: {v.get('announcement_type', 'Launch')}
 Organization / Artist: {v.get('company_name', '')}
 Headline / Topic: {v.get('topic', '')}
-Location / Dateline: {v.get('location', 'Nairobi, Kenya')}
+Location / Dateline: {v.get('location', 'Global')}
 Release Date: {v.get('release_date', 'Immediate')}
 Key Facts & Milestones: {v.get('key_facts', '')}
 Executive / Artist Quote: {v.get('quote', '')}

@@ -108,7 +108,7 @@ async def register(user_data: UserCreate, request: Request, response: Response):
     new_user = {
         "email": user_data.email.lower().strip(),
         "password": hashed_password,
-        "first_name": user_data.first_name.strip(),
+        "first_name": (user_data.first_name or "").strip(),
         "last_name": (user_data.last_name or "").strip(),
         "phone": (user_data.phone or "").strip(),
         "plan": "free",

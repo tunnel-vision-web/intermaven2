@@ -4,7 +4,7 @@ from typing import Optional, List
 class UserCreate(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=8)
-    first_name: str
+    first_name: Optional[str] = ""
     last_name: Optional[str] = ""
     phone: Optional[str] = ""
     portal: Optional[str] = "business"

@@ -96,7 +96,13 @@ function Dashboard({ initialPanel = 'overview' }) {
   const { user, logout, updateUser } = useAuth();
   const navigate = useNavigate();
 
-  const [activePanel, setActivePanel] = useState(initialPanel || 'overview');
+  const [activePanel, setActivePanel] = useState(() => {
+    const panelParam = new URLSearchParams(window.location.search).get('panel');
+    if (panelParam) {
+      return panelParam === 'smartcrm' ? 'crm' : panelParam;
+    }
+    return initialPanel || 'overview';
+  });
   const [collapsed, setCollapsed] = useState(false);
   const [openCategories, setOpenCategories] = useState({
     apps: true,

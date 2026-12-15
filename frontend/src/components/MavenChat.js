@@ -89,7 +89,7 @@ const getPageContext = (pathname, search) => {
       key: 'homepage',
       label: 'Home',
       bubble: 'Exploring Intermaven? Ask Maven how to get started!',
-      greeting: "Welcome! I'm Maven. Seeing you on the home page — would you like help picking the right AI tool, Smart CRM workflow, or starting free with 150 Beta Credits?"
+      greeting: "Welcome! I'm Maven. Seeing you on the home page — would you like help picking between Social AI, Brand Kit AI, and Smart CRM, or starting free with 150 free credits (valid 90 days, no card needed)?"
     };
   }
   if (path.startsWith('/brandkit')) {
@@ -223,7 +223,7 @@ const AYO_RESPONSES = {
   'add credits': "To add more credits:\n\n1. Go to Dashboard -> Settings -> Billing\n2. Choose Creator (600 credits for KES 500) or Pro (2,500 credits for KES 1,500)\n3. Pay via M-Pesa or Card for instant delivery.",
   'what is intermaven': 'Intermaven is an AI-powered platform built for creatives and entrepreneurs to build brands, automate CRM outreach, create content, and scale their businesses globally.',
   'help me': "I'm Maven, your AI assistant. I can help you with:\n\n- Understanding AI tools on the page you're browsing\n- Navigating the platform\n- Billing, M-Pesa, and affiliate questions\n- Creating a support ticket anytime\n\nType your question or choose a suggestion below!",
-  'default': "I'm here to help! Ask me about:\n- AI tools (Brand Kit AI, Social AI, Smart CRM, EPK)\n- Pricing, free Beta credits, and payment methods\n- The Affiliate Program\n- Technical support & step-by-step guides"
+  'default': "I'm here to help! Ask me about:\n- Flagship tools (Social AI, Brand Kit AI, Smart CRM)\n- Pricing, 150 free credits (valid 90 days), and payment methods\n- The Affiliate Program\n- Technical support & step-by-step guides"
 };
 
 function MavenChat({ currentPage, isLoggedIn = false, userEmail = null }) {

@@ -66,21 +66,21 @@ export const HELP_ARTICLES = [
   {
     slug: 'brand-kit-guide',
     appId: 'brandkit',
-    appTitle: 'Brand Kit AI Studio',
+    appTitle: 'Brand Kit AI',
     category: 'AI Tools',
     readTime: '5 min read',
-    title: 'Brand Kit AI Studio: 6-Dimension Analysis, Palette & Saved Kits',
-    summary: 'Evaluate your brand name across 6 strategic dimensions, generate 3+ taglines, 4 tone-of-voice principles, a live hex palette, and save kits to your profile.',
-    content: `Brand Kit AI Studio gives founders, creators, labels, and agencies a complete brand foundation in 3 guided steps.
+    title: 'Brand Kit AI: Brand Name Score, Taglines, Tone & Colours',
+    summary: 'Score your brand name and get taglines, tone of voice, positioning, and colours in under 30 seconds (10 credits per run).',
+    content: `Brand Kit AI gives entrepreneurs, businesses, founders, and creators a complete brand foundation in 3 guided steps.
 
 1. Step 1 (Basics & Persona): Enter your brand name, industry, and target audience tailored to your active persona.
-2. Step 2 (Vibe & Shared Keywords): Choose a visual vibe (Bold & Disruptive, Minimal & Luxury, Afro-Futurist, etc.) and strategic focus keywords synced with Backend & Admin.
-3. Step 3 (6-Dimension Kit & Palette): Review your 6-dimension brand name scorecards, 3+ tagline options with rationale, 4 Tone of Voice Do/Don't principles, clickable hex color swatches, positioning statement, and personality adjectives.
-4. Save & Apply: Save any kit to your Brand Kits Library and click "Apply to Profile" to sync your brand name across Social AI and EPK Builder.`,
+2. Step 2 (Vibe & Shared Keywords): Choose a visual vibe (Bold & Disruptive, Minimal & Luxury, etc.) and strategic focus keywords synced with Backend & Admin.
+3. Step 3 (Brand Score & Kit): Review your brand name score, 3+ tagline options with rationale, tone-of-voice rules, clickable hex color swatches, positioning statement, and personality traits.
+4. Save & Apply: Save any kit to your Brand Kits Library and click "Apply to Profile" to sync your brand name across Social AI and your Press Kit.`,
     suggestedQuestions: [
-      'What are the 6 strategic dimensions in Brand Name Analysis?',
+      'How does Brand Kit AI score my brand name?',
       'How do I save a Brand Kit and apply it to my profile?',
-      'How many credits does Brand Kit AI use during the beta phase?',
+      'How many credits does Brand Kit AI use per run?',
     ],
   },
   {
@@ -198,18 +198,18 @@ export const HELP_ARTICLES = [
   {
     slug: 'beta-free-credits-guide',
     appId: 'overview',
-    appTitle: 'Dashboard & Beta Credits',
-    category: 'Beta & Billing',
+    appTitle: 'Dashboard & Free Credits',
+    category: 'Credits & Billing',
     readTime: '3 min read',
-    title: 'Using Your 150 Free Beta Credits & Mobile Payments',
-    summary: 'How free beta credits work during the Intermaven & TuneMavens beta phase, plus M-Pesa & card billing.',
-    content: `During the beta phase, every new Intermaven and TuneMavens account starts with 150 Free Beta Credits.
+    title: 'Using Your 150 Free Credits & Payments',
+    summary: 'How your 150 free credits (valid 90 days, no card needed) work across Intermaven & TuneMavens, plus card and mobile billing.',
+    content: `Every new Intermaven and TuneMavens account starts with 150 free credits, valid 90 days — no card needed.
 
-1. Zero Risk Testing: Use your 150 Free Beta Credits across Brand Kit AI, Music Bio & EPK, Sync Pitch AI, Pitch Deck AI, and Smart CRM.
-2. Mobile Payments & Cards: When you are ready to top up or upgrade, link your M-Pesa / Mobile Money number or Visa/Mastercard in Settings → Billing.`,
+1. Flagship Tools: Use your free credits on Brand Kit AI (10 credits per run), Social AI (0 credits / Free), and Smart CRM (Free), as well as other AI tools across your workspace.
+2. Payments & Top-Ups: When you are ready to top up or upgrade, pay via Visa/Mastercard, PayPal, or M-Pesa / Mobile Money in Settings → Billing.`,
     suggestedQuestions: [
-      'How many free credits do I get during the beta phase?',
-      'How do I link M-Pesa or mobile payments in Billing?',
+      'How many free credits do I get and how long are they valid?',
+      'How do I top up credits or link a payment method in Billing?',
     ],
   },
   {

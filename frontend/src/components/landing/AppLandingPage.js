@@ -1,7 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { Sparkles, ChevronDown, ChevronUp, ArrowRight, Star } from 'lucide-react';
-import { INTERMAVEN_LOGO } from '../../imageRegistry';
 import { useRegion } from '../../RegionContext';
 import Navbar from './Navbar';
 import Netbar from './Netbar';
@@ -53,15 +52,13 @@ function deepLocalize(value, enabled) {
 const APP_CONFIGS = {
   brandkit: {
     name: 'Brand Kit AI',
-    tagline: 'Build your brand identity in 30 seconds',
-    description: 'AI-powered brand names, taglines, tone of voice, and colour direction — designed for African creatives and entrepreneurs.',
+    tagline: 'Know if your brand name works. Get the words to go with it.',
+    description: 'Score your brand name and get taglines, tone of voice and colours in under 30 seconds.',
     color: '#10b981',
     cost: 10,
     icon: '🎨',
     slides: [
-      { dot: '#10b981', badge: 'AI Brand Kit', h: 'Build your brand identity in 30 seconds', s: "AI-powered brand names, taglines, tone of voice, and colour direction — designed for African creatives and entrepreneurs.", b1: 'Try free', b1link: '#', b2: 'See features', b2link: '#features' },
-      { dot: '#10b981', badge: 'Smart Analysis', h: 'AI evaluates your name across 6 strategic dimensions', s: "Get professional brand analysis that would cost thousands from consultants.", b1: 'Start analysis', b1link: '#', b2: 'View examples', b2link: '#examples' },
-      { dot: '#10b981', badge: 'Complete Kit', h: 'From name to positioning in one click', s: "Taglines, tone, colors, personality — everything you need to launch your brand.", b1: 'Generate kit', b1link: '#', b2: 'Pricing', b2link: '#pricing' }
+      { dot: '#10b981', badge: '150 free credits · 10 credits per run', h: 'Brand Kit AI', s: "Know if your brand name works. Get the words to go with it.", b1: 'Start free with Brand Kit AI', b1link: '#', b2: 'What you get', b2link: '#what-you-get' },
     ],
     backgrounds: [
       "linear-gradient(180deg, rgba(6,8,19,0.45) 0%, rgba(16,185,129,0.22) 50%, #08090d 100%), url('/images/hero/brandkit/hero-1.jpg')",
@@ -74,12 +71,14 @@ const APP_CONFIGS = {
       linkedin: 'https://linkedin.com/company/intermaven-brand'
     },
     features: [
-      { label: 'Brand Name Analysis', desc: 'AI evaluates your name across 6 strategic dimensions' },
-      { label: '3+ Tagline Options', desc: 'Each with rationale tailored to your market' },
-      { label: 'Tone of Voice Guide', desc: '4 principles defining how your brand speaks' },
-      { label: 'Colour Direction', desc: 'Psychology-informed palette for your brand identity' },
-      { label: 'Positioning Statement', desc: 'One sentence that defines your market position' },
-      { label: 'Brand Personality', desc: '5 adjectives + anti-adjective for clarity' },
+      { label: 'Brand Name Score', desc: 'A clear score for your brand name with practical feedback' },
+      { label: 'Positioning & 3+ Taglines', desc: 'A positioning statement and three or more taglines ready to use' },
+      { label: 'Tone of Voice & Colours', desc: 'Tone-of-voice rules, personality traits, and colour direction' },
+    ],
+    examples: [
+      { label: 'Name score', value: '88 / 100 — Distinct, easy to spell, and memorable.' },
+      { label: 'Tagline', value: '"Built to stand out before you pitch."' },
+      { label: 'Tone of voice', value: 'Direct, confident, and plain-spoken — zero jargon.' },
     ],
     steps: [
       { title: 'Enter 4 fields', desc: 'Your name, industry, audience, and brand vibe' },
@@ -91,10 +90,10 @@ const APP_CONFIGS = {
       { quote: "I used to spend days on brand briefs. This does it in a minute.", name: 'Kwame O.', role: 'Creative director, Lagos' },
     ],
     faqs: [
-      { q: 'How many credits does one run cost?', a: '10 credits per generation. Free plan includes 150 credits.' },
+      { q: 'How many credits does one run cost?', a: '10 credits per generation. Start free with 150 free credits, valid 90 days. No card needed.' },
       { q: 'Can I edit the generated content?', a: 'Yes — everything is plain text you can copy, paste, and customise.' },
       { q: 'What if I don\'t like the results?', a: 'Regenerate with different inputs. Each new run uses 10 credits.' },
-      { q: 'Is it specific to African markets?', a: 'Yes — prompts are optimised for Nairobi and East African brand culture.' },
+      { q: 'Is it tailored to my market?', a: 'Yes — prompts adapt to your audience, industry, and location.' },
     ],
   },
   musicbio: {
@@ -323,52 +322,12 @@ function AppLandingPage({ appId, onOpenAuth, onOpenSignIn }) {
   const rawConfig = APP_CONFIGS[appId];
   const { isWestern } = useRegion() || {};
   const config = rawConfig ? deepLocalize(rawConfig, !!isWestern) : rawConfig;
-  const navigate = useNavigate();
-  const [logoLoaded, setLogoLoaded] = useState(true);
-  const [slideState, setSlideState] = useState('in');
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const [progress, setProgress] = useState(0);
   const [scrolled, setScrolled] = useState(false);
-  const progressRef = useRef(null);
-  const timerRef = useRef(null);
 
   const slides = config ? config.slides || [] : [];
   const backgrounds = config ? config.backgrounds || [] : [];
-  const SLIDE_DURATION = 5000;
-  const slideCount = slides.length;
-  const currentSlideData = slides[currentSlide];
-  const currentBgIndex = backgrounds.length ? currentSlide % backgrounds.length : 0;
-
-  useEffect(() => {
-    if (!config) return;
-    const startTime = Date.now();
-    
-    const updateProgress = () => {
-      const elapsed = Date.now() - startTime;
-      const newProgress = Math.min((elapsed / SLIDE_DURATION) * 100, 100);
-      setProgress(newProgress);
-      
-      if (newProgress < 100) {
-        progressRef.current = requestAnimationFrame(updateProgress);
-      }
-    };
-
-    progressRef.current = requestAnimationFrame(updateProgress);
-    
-    timerRef.current = setTimeout(() => {
-      setSlideState('out');
-      setTimeout(() => {
-        setCurrentSlide((prev) => (prev + 1) % slideCount);
-        setProgress(0);
-        setSlideState('in');
-      }, 400);
-    }, SLIDE_DURATION);
-
-    return () => {
-      if (progressRef.current) cancelAnimationFrame(progressRef.current);
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, [currentSlide, slideCount, config]);
+  const currentSlideData = slides[0];
+  const currentBgIndex = 0;
 
   useEffect(() => {
     const handleScroll = () => {
@@ -378,30 +337,9 @@ function AppLandingPage({ appId, onOpenAuth, onOpenSignIn }) {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const goToSlide = (index) => {
-    if (index === currentSlide) return;
-    if (progressRef.current) cancelAnimationFrame(progressRef.current);
-    if (timerRef.current) clearTimeout(timerRef.current);
-    
-    setSlideState('out');
-    setTimeout(() => {
-      setCurrentSlide(index);
-      setProgress(0);
-      setSlideState('in');
-    }, 400);
-  };
-
-  const goToPrevSlide = () => {
-    goToSlide((currentSlide - 1 + slideCount) % slideCount);
-  };
-
-  const goToNextSlide = () => {
-    goToSlide((currentSlide + 1) % slideCount);
-  };
-
   if (!config) return <div style={{ padding: 40, color: 'var(--tx)' }}>App not found</div>;
 
-  const { name, color, cost, features, steps, testimonials, faqs, social } = config;
+  const { name, color, cost, features, steps, testimonials, faqs } = config;
 
   return (
     <div className={`landing-wrapper app-landing ${scrolled ? 'scrolled' : ''}`}>
@@ -429,59 +367,69 @@ function AppLandingPage({ appId, onOpenAuth, onOpenSignIn }) {
         
         <div className="hs">
           <div className="hcont">
-            <div className={`he hbadge ${slideState}`}>
+            <Link to="/tools" className="app-back-link" data-testid="app-back-to-tools">
+              ‹ All tools
+            </Link>
+            <div className="he hbadge in">
               <span 
                 className="bdot" 
                 style={{ 
-                  background: currentSlideData.dot,
+                  background: currentSlideData?.dot || color,
                   animation: 'pulse 2s infinite'
                 }} 
               />
-              <span>{currentSlideData.badge}</span>
+              <span>
+                {cost > 0
+                  ? `150 free credits · ${cost} credits per run`
+                  : '150 free credits · Always free'}
+              </span>
             </div>
-            <div 
-              className={`ht htitle ${slideState}`}
-              dangerouslySetInnerHTML={{ __html: currentSlideData.h }}
-            />
-            <p className={`hp hsub ${slideState}`}>
-              {currentSlideData.s}
+            <h1 className="ht htitle in">{name}</h1>
+            <p className="hp hsub in">
+              {config.tagline || currentSlideData?.s}
             </p>
-            <div className={`hb hbtns ${slideState}`}>
-              <button className="hbp" onClick={() => onOpenAuth()}>
-                {currentSlideData.b1}
+            <div className="hb hbtns in">
+              <button className="hbp" onClick={() => onOpenAuth()} data-testid="app-hero-start-free">
+                Start free with {name}
               </button>
-              <a href={currentSlideData.b2link} className="hbg">
-                {currentSlideData.b2}
+              <a href="#what-you-get" className="hbg">
+                What you get
               </a>
             </div>
           </div>
         </div>
-        
-        <div className={`sui-arrows ${slideState}`}>
-          <button type="button" className="slide-nav prev" onClick={goToPrevSlide} aria-label="Previous slide">‹</button>
-          <button type="button" className="slide-nav next" onClick={goToNextSlide} aria-label="Next slide">›</button>
+      </div>
+
+      {/* What you get */}
+      <section className="app-section alt" id="what-you-get">
+        <h2 className="app-section-title">What you get</h2>
+        <div className="app-features-grid">
+          {features.map((f, i) => (
+            <div key={i} className="app-feature-card">
+              <div className="app-feature-dot" style={{ background: color }} />
+              <div>
+                <div className="app-feature-label">{f.label}</div>
+                <div className="app-feature-desc">{f.desc}</div>
+              </div>
+            </div>
+          ))}
         </div>
-        
-        <div className={`sui-bottom ${slideState}`}>
-          <div className="spr">
-            <div 
-              className="spb" 
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-          <div className="sdots">
-            {slides.map((_, index) => (
-              <button
-                key={index}
-                type="button"
-                className={`sd ${index === currentSlide ? 'on' : ''}`}
-                onClick={() => goToSlide(index)}
-                aria-label={`Go to slide ${index + 1}`}
-              />
+      </section>
+
+      {/* Example result */}
+      {Array.isArray(config.examples) && config.examples.length > 0 && (
+        <section className="app-section" data-testid="app-example-result">
+          <h2 className="app-section-title">Example result</h2>
+          <div className="app-example-grid">
+            {config.examples.map((ex, i) => (
+              <div key={i} className="app-example-card">
+                <div className="app-example-label" style={{ color }}>{ex.label}</div>
+                <div className="app-example-value">{ex.value}</div>
+              </div>
             ))}
           </div>
-        </div>
-      </div>
+        </section>
+      )}
 
       {/* How it works */}
       <section className="app-section">
@@ -492,22 +440,6 @@ function AppLandingPage({ appId, onOpenAuth, onOpenSignIn }) {
               <div className="app-step-num" style={{ background: `${color}22`, color }}>{i + 1}</div>
               <div className="app-step-title">{s.title}</div>
               <div className="app-step-desc">{s.desc}</div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* What you get */}
-      <section className="app-section alt">
-        <h2 className="app-section-title">What you get</h2>
-        <div className="app-features-grid">
-          {features.map((f, i) => (
-            <div key={i} className="app-feature-card">
-              <div className="app-feature-dot" style={{ background: color }} />
-              <div>
-                <div className="app-feature-label">{f.label}</div>
-                <div className="app-feature-desc">{f.desc}</div>
-              </div>
             </div>
           ))}
         </div>
@@ -568,102 +500,16 @@ function AppLandingPage({ appId, onOpenAuth, onOpenSignIn }) {
 
       {/* CTA */}
       <section className="app-cta-section" style={{ background: `linear-gradient(135deg, ${color}22, var(--bg))` }}>
-        <h2 className="app-cta-title">Ready to {name.split(' ')[0].toLowerCase()}?</h2>
-        <p className="app-cta-sub">Join thousands of African creatives using Intermaven</p>
-        <button className="app-cta-primary" style={{ background: color }} onClick={() => onOpenAuth()}>
-          Get started free <ArrowRight size={16} />
+        <h2 className="app-cta-title">150 free credits, valid 90 days.</h2>
+        <p className="app-cta-sub">
+          {cost > 0 ? `One run uses ${cost} credits. No card needed.` : 'Always free. No card needed.'}
+        </p>
+        <button className="app-cta-primary" style={{ background: color }} onClick={() => onOpenAuth()} data-testid="app-bottom-start-free">
+          Start free with {name} <ArrowRight size={16} />
         </button>
       </section>
 
-      {/* Footer */}
-      <footer className="landing-footer">
-        <div className="cn">
-          <div className="footer-grid">
-            <div className="footer-brand">
-              <div className="footer-logo">
-                INTER<span>MAVEN</span>
-              </div>
-              <div className="footer-desc">
-                AI-powered creative and business tools built for Africa's entrepreneurs and artists.
-              </div>
-              <div className="footer-badges">
-                <span className="fbadge">tunemavens.com</span>
-                <span className="fbadge">intermaven.io</span>
-              </div>
-            </div>
-            
-            <div className="footer-col">
-              <h4>Product</h4>
-              <div className="footer-links">
-                <a href="/tools" className="footer-link">AI Tools</a>
-                <a href="/apps" className="footer-link">App Marketplace</a>
-                <a href="/pricing" className="footer-link">Pricing</a>
-                <span className="footer-link">API & Developers</span>
-              </div>
-            </div>
-            
-            <div className="footer-col">
-              <h4>Company</h4>
-              <div className="footer-links">
-                <a href="/about" className="footer-link">About us</a>
-                <a href="/help" className="footer-link">Help Center</a>
-                <a href="/forum" className="footer-link">Forum</a>
-                <span className="footer-link">Careers</span>
-              </div>
-            </div>
-            
-            <div className="footer-col">
-              <h4>Follow us</h4>
-              <div className="footer-social">
-                <a 
-                  href={config.social.instagram} 
-                  className="sico" 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  aria-label="Instagram"
-                >
-                  📷
-                </a>
-                <a 
-                  href={config.social.twitter} 
-                  className="sico" 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  aria-label="X (Twitter)"
-                >
-                  𝕏
-                </a>
-                <a 
-                  href={config.social.linkedin} 
-                  className="sico" 
-                  target="_blank" 
-                  rel="noopener noreferrer"
-                  aria-label="LinkedIn"
-                >
-                  in
-                </a>
-                <span className="sico">▶</span>
-              </div>
-              <div className="footer-copy">
-                © {new Date().getFullYear()} Intermaven Ltd.<br />
-                {isWestern ? 'Atlanta, USA' : 'Nairobi, Kenya'}
-              </div>
-            </div>
-          </div>
-          
-          <div className="footer-bottom">
-            <div className="footer-bottom-links">
-              <span className="fbl">Privacy Policy</span>
-              <span className="fbl">Terms of Service</span>
-              <span className="fbl">Cookie Policy</span>
-              <span className="fbl">Refund Policy</span>
-            </div>
-            <div style={{ fontSize: '11px', color: 'var(--mu2)' }}>
-              {isWestern ? 'Made with ❤ in Atlanta' : 'Made with ❤ in Nairobi'}
-            </div>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

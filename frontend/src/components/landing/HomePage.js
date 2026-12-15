@@ -1,11 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React from 'react';
 import { HERO_IMAGES, HERO_FALLBACKS, CAROUSEL_LOGOS } from '../../imageRegistry';
-import { Link } from 'react-router-dom';
-import { Mail, Check } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import { FlatIcon } from '../FlatIcon';
 import LogoCarousel from './LogoCarousel';
 import { useRegion } from '../../RegionContext';
-import { useCms, CmsText } from '../../cms/CmsContext';
+import { useAuth } from '../../App';
 
 // Portal configurations matching original data.js
 const PORTALS = {
@@ -289,224 +288,98 @@ const SUBDOMAIN_PAGES = {
 };
 
 const FLAGSHIP_APPS = [
-  { title: 'Social AI', desc: 'Guided 3-step campaign wizard across 7 platforms and 23 formats — generate hooks, tiered hashtags, AI campaign visuals (1:1, 9:16, 16:9), and schedule directly to your Content Calendar.', link: '/social', icon: 'social', iconColor: '#f43f5e', iconBg: 'rgba(244,63,94,0.12)' },
-  { title: 'Brand Kit AI', desc: 'Evaluate your brand name across 6 strategic dimensions and generate positioning statements, 3+ taglines, tone-of-voice principles, personality traits, and colour direction in under 30 seconds.', link: '/brandkit', icon: 'brandkit', iconColor: '#10b981', iconBg: 'rgba(124,111,247,0.12)' },
-  { title: 'Smart CRM & Reachout', desc: 'Import email-only target groups via CSV, tailor outreach with persona-adaptive playbooks, preview HTML campaigns & flyers, and track clicks, RSVPs, and attribution synced live with TuneMavens.', link: '/smartcrm', icon: 'crm', iconColor: '#10b981', iconBg: 'rgba(16,185,129,0.12)' },
+  {
+    id: 'social',
+    title: 'Social AI',
+    desc: 'Create posts, hashtags and visuals for 7 platforms, then schedule them.',
+    costLabel: '0 credits per run · Free',
+    link: '/social',
+    icon: 'social',
+    iconColor: '#f43f5e',
+  },
+  {
+    id: 'brandkit',
+    title: 'Brand Kit AI',
+    desc: 'Score your brand name and get taglines, tone of voice and colours in under 30 seconds.',
+    costLabel: '10 credits per run',
+    link: '/brandkit',
+    icon: 'brandkit',
+    iconColor: '#10b981',
+  },
+  {
+    id: 'crm',
+    title: 'Smart CRM',
+    desc: 'Email your contacts, see who clicks and who RSVPs, and follow up.',
+    costLabel: 'Free',
+    link: '/smartcrm',
+    icon: 'crm',
+    iconColor: '#10b981',
+  },
 ];
 
-const SLIDE_DURATION = 12000;
+function applyBusinessPlainLanguage(text) {
+  if (!text || typeof text !== 'string') return text;
+  return text
+    .replace(/EPK \(Electronic Press Kit\)/gi, 'Press kit')
+    .replace(/Electronic Press Kit/gi, 'Press kit')
+    .replace(/\bEPK\b/g, 'Press kit')
+    .replace(/\bReachout\b/g, 'Email and WhatsApp outreach')
+    .replace(/Beta Credits/gi, 'Free credits')
+    .replace(/Persona-adaptive playbooks/gi, 'Ready-made outreach plans')
+    .replace(/6-dimension brand analysis/gi, 'A score for your brand name, plus taglines and tone')
+    .replace(/6 strategic dimensions/gi, 'brand name strength, taglines, and tone')
+    .replace(/Tiered hashtags/gi, 'Hashtags for small, medium and large audiences')
+    .replace(/Split Cascade Ledger/gi, 'Automatic payouts to everyone who owns the song');
+}
 
-function HomePage({ portal = 'music', subdomainPage = null, onOpenAppModal, onOpenAuth, onToast }) {
-  const { currency, countryName, country } = useRegion();
+function HomePage({ portal = 'business', subdomainPage = null, onOpenAppModal, onOpenAuth }) {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const { country } = useRegion();
   const isWestern = ['US', 'CA', 'GB', 'IE', 'AU', 'NZ', 'FR', 'DE', 'IT', 'ES', 'NL', 'BE', 'SE', 'NO', 'FI', 'DK', 'AT', 'CH', 'PT', 'PL', 'CZ', 'HU', 'GR'].includes(country?.toUpperCase());
-  const isUSorCA = ['US', 'CA'].includes(country?.toUpperCase());
 
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const [slideState, setSlideState] = useState('in');
-  const [progress, setProgress] = useState(0);
-  const [newsletterEmail, setNewsletterEmail] = useState('');
-  const [newsletterLoading, setNewsletterLoading] = useState(false);
-  const [newsletterSuccess, setNewsletterSuccess] = useState(false);
-  const [heroOverrides, setHeroOverrides] = useState({});
-  const progressRef = useRef(null);
-  const timerRef = useRef(null);
-
-  const portalData = PORTALS[portal];
-
-  const localizeSlides = (slidesList) => {
-    if (!isWestern || !slidesList) return slidesList;
-    return slidesList.map(s => {
-      let badge = s.badge || '';
-      let h = s.h || '';
-      let sText = s.s || '';
-      
-      badge = badge.replace('Africa', 'Creators').replace('Nairobi', 'Atlanta').replace('Kenya', 'US').replace(/M-Pesa native payments?/gi, 'Card-native payments');
-      h = h.replace('Africa', 'Creators').replace('Nairobi', 'Atlanta').replace('Kenya', 'US').replace(/African audiences?/gi, 'creator audiences').replace(/East African/gi, 'US');
-      sText = sText
-        .replace('African artists', 'independent artists')
-        .replace('across Africa and the diaspora', 'globally')
-        .replace('Nairobi entrepreneurs', 'modern entrepreneurs')
-        .replace(/works natively with M-Pesa, cards, and mobile money/gi, 'works natively with cards, Apple Pay, and digital wallets')
-        .replace('M-Pesa, cards, and mobile money', 'cards, PayPal, and mobile pay')
-        .replace(/M-Pesa invoices?/gi, 'Card & ACH invoices')
-        .replace(/M-Pesa/gi, 'card & digital wallet')
-        .replace(/Nairobi and East African/gi, 'US and global creator')
-        .replace(/Nairobi and East Africa/gi, 'US and global creator')
-        .replace('Nairobi retail', 'modern retail')
-        .replace('Nairobi businesses', 'modern businesses')
-        .replace(/Nairobi/g, 'US');
-      
-      return { ...s, badge, h, s: sText };
-    });
-  };
-
-  let localizedPortalData = { ...portalData };
-  if (isWestern) {
-    localizedPortalData.slides = localizeSlides(portalData.slides);
-    if (portalData.ftitle) {
-      localizedPortalData.ftitle = portalData.ftitle.replace('Nairobi', 'US').replace('African', 'independent');
-    }
-    if (portalData.feats) {
-      localizedPortalData.feats = portalData.feats.map(f => ({
-        ...f,
-        t: (f.t || '').replace(/Nairobi/gi, 'US').replace(/M-Pesa/gi, 'Card & ACH'),
-        d: (f.d || '')
-          .replace(/Nairobi SMEs and service brands/gi, 'US businesses and service brands')
-          .replace(/Pesapal\/M-Pesa and Stripe/gi, 'Stripe, ACH, and card')
-          .replace(/M-Pesa/gi, 'Card & ACH')
-          .replace(/Nairobi/gi, 'US'),
-      }));
-    }
-    if (portalData.btitle) {
-      localizedPortalData.btitle = portalData.btitle.replace('Nairobi', 'Atlanta').replace('African', 'independent');
-    }
-    if (portalData.bsub) {
-      localizedPortalData.bsub = portalData.bsub.replace('Nairobi', 'Atlanta').replace('African', 'independent');
-    }
-  }
-
+  const portalData = PORTALS[portal] || PORTALS.business;
   const pageData = subdomainPage && SUBDOMAIN_PAGES[subdomainPage]
-    ? { ...localizedPortalData, ...SUBDOMAIN_PAGES[subdomainPage] }
-    : localizedPortalData;
-  const slides = pageData.slides || localizedPortalData.slides;
-  const carouselItems = pageData.carousel || CAROUSEL_LOGOS[subdomainPage] || CAROUSEL_LOGOS[portal] || [];
+    ? { ...portalData, ...SUBDOMAIN_PAGES[subdomainPage] }
+    : portalData;
 
-  // Declare hero and slide variables BEFORE any useEffect or function that uses them
-  const heroImageKey = portal === 'music' ? 'intermavenmusic' : 'intermaven';
-  const heroOverrideKey = subdomainPage || portal;
-  const heroOverride = heroOverrides[heroOverrideKey] || {};
+  const isMusicPortal = portal === 'music';
+  const heroImageKey = isMusicPortal ? 'intermavenmusic' : 'intermaven';
   const heroImages = HERO_IMAGES[heroImageKey] || [];
-  const heroFallbacks = Array.isArray(heroOverride.heroFallbacks) && heroOverride.heroFallbacks.length > 0
-    ? heroOverride.heroFallbacks
-    : HERO_FALLBACKS[heroImageKey] || [];
-  const heroBackgrounds = Array.from({ length: 3 }, (_, index) => {
-    const imageIndex = heroImages.length ? index % heroImages.length : -1;
-    const heroImage = imageIndex >= 0 ? heroImages[imageIndex] : '';
-    const fallback = heroFallbacks[index] || heroFallbacks[0] || '';
-    return heroImage ? `url(${heroImage}), ${fallback}` : fallback;
-  });
-  const currentHeroImageIndex = heroBackgrounds.length ? currentSlide % heroBackgrounds.length : 0;
-  const slidesWithOverride = Array.isArray(heroOverride.slides) && heroOverride.slides.length > 0 ? heroOverride.slides : slides;
-  const heroSlides = slidesWithOverride.slice(0, 3);
-  const slideCount = heroSlides.length || 1;
-  const currentSlideData = heroSlides[currentSlide] || heroSlides[0];
+  const heroFallbacks = HERO_FALLBACKS[heroImageKey] || [];
+  const heroBg = heroImages[0]
+    ? `url(${heroImages[0]}), ${heroFallbacks[0] || ''}`
+    : (heroFallbacks[0] || '');
 
-  const handleNewsletterSubmit = async (e) => {
-    e.preventDefault();
-    if (!newsletterEmail) return;
-    
-    setNewsletterLoading(true);
-    try {
-      const API_URL =
-        process.env.REACT_APP_BACKEND_URL ||
-        (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-          ? 'http://localhost:8005'
-          : '');
-      const response = await fetch(`${API_URL}/api/newsletter/subscribe`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: newsletterEmail })
-      });
-      
-      if (response.ok) {
-        setNewsletterSuccess(true);
-        setNewsletterEmail('');
-        onToast('Subscribed!', 'You\'ll receive our latest updates.', 'success');
-      } else {
-        onToast('Subscription failed', 'Please try again later.', 'error');
-      }
-    } catch (error) {
-      onToast('Subscription failed', 'Please try again later.', 'error');
+  const handleStartFree = (appId = null) => {
+    if (user) {
+      navigate(appId ? `/dashboard?panel=${encodeURIComponent(appId)}` : '/dashboard');
+      return;
     }
-    setNewsletterLoading(false);
-  };
-
-  useEffect(() => {
-    // Reset on portal or subdomain change
-    setCurrentSlide(0);
-    setProgress(0);
-    setSlideState('in');
-  }, [portal, subdomainPage]);
-
-  useEffect(() => {
-    const API_URL =
-      process.env.REACT_APP_BACKEND_URL ||
-      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-        ? 'http://localhost:8005'
-        : '');
-    const fetchSettings = async () => {
-      try {
-        const response = await fetch(`${API_URL}/api/settings`);
-        if (response.ok) {
-          const data = await response.json();
-          setHeroOverrides(data.hero_content_overrides || {});
-        }
-      } catch (error) {
-        // Keep default content if public settings are unavailable.
-      }
-    };
-
-    fetchSettings();
-  }, []);
-
-  useEffect(() => {
-    // Auto-advance slides
-    const startTime = Date.now();
-    
-    const updateProgress = () => {
-      const elapsed = Date.now() - startTime;
-      const newProgress = Math.min((elapsed / SLIDE_DURATION) * 100, 100);
-      setProgress(newProgress);
-      
-      if (newProgress < 100) {
-        progressRef.current = requestAnimationFrame(updateProgress);
-      }
-    };
-
-    progressRef.current = requestAnimationFrame(updateProgress);
-
-    timerRef.current = setTimeout(() => {
-      setSlideState('out');
-      setTimeout(() => {
-        setCurrentSlide((prev) => (prev + 1) % slideCount);
-        setProgress(0);
-        setSlideState('in');
-      }, 400);
-    }, SLIDE_DURATION);
-
-    return () => {
-      if (progressRef.current) cancelAnimationFrame(progressRef.current);
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, [currentSlide, slideCount]);
-
-  const goToSlide = (index) => {
-    if (index === currentSlide) return;
-    if (progressRef.current) cancelAnimationFrame(progressRef.current);
-    if (timerRef.current) clearTimeout(timerRef.current);
-    
-    setSlideState('out');
-    setTimeout(() => {
-      setCurrentSlide(index);
-      setProgress(0);
-      setSlideState('in');
-    }, 400);
-  };
-
-  const goToPrevSlide = () => {
-    goToSlide((currentSlide - 1 + slideCount) % slideCount);
-  };
-
-  const goToNextSlide = () => {
-    goToSlide((currentSlide + 1) % slideCount);
+    if (onOpenAuth) {
+      onOpenAuth(typeof appId === 'string' ? appId : null);
+    } else {
+      navigate(appId ? `/auth?mode=register&next=${encodeURIComponent(`/dashboard?panel=${appId}`)}` : '/auth?mode=register');
+    }
   };
 
   const handleFeatureClick = (feat) => {
     if (feat.appId) {
       onOpenAppModal(feat.appId);
-    } else if (feat.dash) {
-      onToast('Coming soon — join the waitlist!', '', '⏳');
     }
+  };
+
+  const displayText = (text) => {
+    let out = isMusicPortal ? text : applyBusinessPlainLanguage(text);
+    if (isWestern && typeof out === 'string') {
+      out = out
+        .replace(/Nairobi SMEs and service brands/gi, 'US businesses and service brands')
+        .replace(/Pesapal\/M-Pesa and Stripe/gi, 'Stripe, ACH, and card')
+        .replace(/M-Pesa/gi, 'Card & ACH')
+        .replace(/Nairobi/gi, 'US')
+        .replace(/African/gi, 'independent');
+    }
+    return out;
   };
 
   return (
@@ -514,255 +387,171 @@ function HomePage({ portal = 'music', subdomainPage = null, onOpenAppModal, onOp
       {/* Hero Section */}
       <div className="hw" data-testid="hero-section">
         <div className="bgs">
-          {heroBackgrounds.map((img, i) => (
-            <div
-              key={i}
-              className={`bg ${currentHeroImageIndex === i ? 'on' : ''}`}
-              style={{
-                backgroundImage: img,
-                backgroundSize: 'cover',
-                backgroundPosition: 'center',
-              }}
-            />
-          ))}
+          <div
+            className="bg on"
+            style={{
+              backgroundImage: heroBg,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+            }}
+          />
           <div className="bgo" />
         </div>
-        
+
         <div className="hs">
           <div className="hcont">
-            <div className={`he hbadge ${slideState}`}>
-              <span 
-                className="bdot" 
-                style={{ 
-                  background: currentSlideData.dot,
-                  animation: 'pulse 2s infinite'
-                }} 
+            <div className="he hbadge in">
+              <span
+                className="bdot"
+                style={{
+                  background: isMusicPortal ? '#f59e0b' : '#22d3ee',
+                  animation: 'pulse 2s infinite',
+                }}
               />
-              <span>{currentSlideData.badge}</span>
+              <span>
+                {isMusicPortal
+                  ? 'For artists, producers, DJs & labels'
+                  : '150 free credits · Valid 90 days · No card needed'}
+              </span>
             </div>
-            <div 
-              className={`ht htitle ${slideState}`}
-              dangerouslySetInnerHTML={{ __html: currentSlideData.h }}
-            />
-            <p className={`hp hsub ${slideState}`}>
-              {currentSlideData.s}
+            <h1 className="ht htitle in">
+              AI tools to brand, promote and get paid. <em>Free to start.</em>
+            </h1>
+            <p className="hp hsub in">
+              {isMusicPortal
+                ? 'For independent artists, producers, DJs, and record labels — including your EPK, social campaigns, and automatic payouts.'
+                : 'For entrepreneurs, businesses, founders, and creators.'}
             </p>
-            <div className={`hb hbtns ${slideState}`}>
-              <Link 
-                to={currentSlideData.b1link} 
-                state={currentSlideData.b1link === '/auth' ? { mode: 'register' } : undefined}
+            <div className="hb hbtns in">
+              <button
+                type="button"
                 className="hbp"
+                onClick={() => handleStartFree()}
+                data-testid="hero-start-free"
               >
-                {currentSlideData.b1}
-              </Link>
-              <Link 
-                to={currentSlideData.b2link} 
-                state={currentSlideData.b2link === '/auth' ? { mode: 'register' } : undefined}
+                Start free
+              </button>
+              <a
+                href="#flagship-tools"
                 className="hbg"
+                data-testid="hero-see-tools"
               >
-                {currentSlideData.b2}
-              </Link>
+                See the tools
+              </a>
             </div>
           </div>
         </div>
-        
-        <div className={`sui-arrows ${slideState}`}>
-          <button type="button" className="slide-nav prev" onClick={goToPrevSlide} aria-label="Previous slide">‹</button>
-          <button type="button" className="slide-nav next" onClick={goToNextSlide} aria-label="Next slide">›</button>
-        </div>
-        
-        <div className={`sui-bottom ${slideState}`}>
-          <div className="spr">
-            <div 
-              className="spb" 
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-          <div className="sdots">
-            {heroSlides.map((_, index) => (
-              <button
-                key={index}
-                type="button"
-                className={`sd ${index === currentSlide ? 'on' : ''}`}
-                onClick={() => goToSlide(index)}
-                aria-label={`Go to slide ${index + 1}`}
-              />
+      </div>
+
+      {/* Three Flagship Tools */}
+      <div className="home-flagship" id="flagship-tools" data-testid="flagship-apps">
+        <div className="cn">
+          <div className="sl2">Three tools to start with</div>
+          <div className="home-flagship-grid">
+            {FLAGSHIP_APPS.map((app) => (
+              <div key={app.id} className="home-flagship-card" data-testid={`flagship-card-${app.id}`}>
+                <div className="home-flagship-card-icon">
+                  <FlatIcon name={app.icon} size={22} color={app.iconColor} />
+                </div>
+                <Link to={app.link} className="home-flagship-card-title">
+                  {app.title}
+                </Link>
+                <div className="home-flagship-card-desc">{app.desc}</div>
+                <div className="home-flagship-cost">{app.costLabel}</div>
+                <div className="home-flagship-actions">
+                  <button
+                    type="button"
+                    className="home-flagship-try-btn"
+                    onClick={() => handleStartFree(app.id)}
+                    data-testid={`try-${app.id}`}
+                  >
+                    Try it
+                  </button>
+                  <Link to={app.link} className="home-flagship-card-cta">
+                    Learn more →
+                  </Link>
+                </div>
+              </div>
             ))}
           </div>
         </div>
       </div>
 
+      {/* How it works + Single Credits Line */}
+      <div className="home-how-section" data-testid="how-it-works">
+        <div className="cn">
+          <div className="sl2">How it works</div>
+          <div className="home-how-grid">
+            <div className="home-how-step">
+              <span className="home-how-num">1</span>
+              <div className="home-how-title">Create a free account.</div>
+            </div>
+            <div className="home-how-step">
+              <span className="home-how-num">2</span>
+              <div className="home-how-title">Pick a tool.</div>
+            </div>
+            <div className="home-how-step">
+              <span className="home-how-num">3</span>
+              <div className="home-how-title">Get your result.</div>
+            </div>
+          </div>
+          <div className="home-credits-banner" data-testid="credits-banner">
+            <strong>150 free credits, valid 90 days.</strong> No card needed.
+          </div>
+        </div>
+      </div>
+
+      {/* One Account Across Your Sites */}
       <div className="logo-carousel-section">
         <div className="cn">
-          <div className="sl2">Trusted by</div>
+          <div className="sl2">One account across your sites</div>
           <LogoCarousel />
           <p className="trusted-ecosystem-note" data-testid="trusted-ecosystem-note">
-            One unified login and shared credit wallet across Intermaven, TuneMavens, TuneStream, and SyncMavens — sign in once and spend your credits seamlessly on any platform.
+            One account works across Intermaven, TuneMavens, TuneStream and SyncMavens.
           </p>
         </div>
       </div>
 
-      <div className="home-flagship" data-testid="flagship-apps">
-        <div className="cn">
-          <div className="sl2">Flagship tools</div>
-          <div className="home-flagship-grid">
-            {FLAGSHIP_APPS.map((app, idx) => (
-              <Link key={idx} to={app.link} className="home-flagship-card">
-                <div className="home-flagship-card-icon">
-                  <FlatIcon name={app.icon} size={22} color={app.iconColor} />
-                </div>
-                <div className="home-flagship-card-title">{app.title}</div>
-                <div className="home-flagship-card-desc">{app.desc}</div>
-                <div className="home-flagship-card-cta">Explore →</div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Features Section */}
+      {/* Capabilities + Bottom Start Free CTA */}
       <div className="fs" data-testid="features-section">
         <div className="cn">
-          <div className="sl2">What we build</div>
-          <div className="st">{pageData.ftitle}</div>
-          
+          <div className="sl2">More inside your workspace</div>
+          <div className="st">{displayText(pageData.ftitle)}</div>
+
           <div className="fg">
             {pageData.feats.map((feat, index) => (
-              <div 
+              <div
                 key={index}
-                className="fc" 
+                className="fc"
                 onClick={() => handleFeatureClick(feat)}
                 data-testid={`feature-card-${index}`}
               >
                 <div className="fi2" style={{ background: feat.bg }}>
                   <FlatIcon name={feat.icon} size={20} color={feat.tc} />
                 </div>
-                <h3>{feat.t}</h3>
-                <p>{feat.d}</p>
-                <span 
-                  className="ftag" 
+                <h3>{displayText(feat.t)}</h3>
+                <p>{displayText(feat.d)}</p>
+                <span
+                  className="ftag"
                   style={{ background: feat.tb, color: feat.tc }}
                 >
-                  {feat.tag}
+                  {displayText(feat.tag)}
                 </span>
               </div>
             ))}
           </div>
-          
-          <div className="mban">
-            <div className="mban-icon">
-              <FlatIcon name="rocket" size={24} color="var(--gr)" />
-            </div>
-            <div style={{ flex: 1 }}>
-              <h3>{pageData.btitle}</h3>
-              <p>{pageData.bsub}</p>
-              <div className="pills">
-                {pageData.bpills.map((pill, index) => (
-                  <span key={index} className={`pill ${pill.lv ? 'lv' : ''}`}>
-                    {pill.l}
-                  </span>
-                ))}
-              </div>
-            </div>
-            <Link 
-              to="/apps" 
-              className="hbp" 
-              style={{ alignSelf: 'center', whiteSpace: 'nowrap', textDecoration: 'none' }}
-            >
-              See all apps →
-            </Link>
-          </div>
-          
-          {/* Newsletter Signup CTA */}
-          <div className="newsletter-cta" data-testid="newsletter-section">
-            <div className="newsletter-icon">
-              <Mail size={24} />
-            </div>
-            <h3>Stay in the loop</h3>
-            <p>{isWestern ? 'Get the latest AI tools, tips, and updates for creatives. No spam, ever.' : 'Get the latest AI tools, tips, and updates for African creatives. No spam, ever.'}</p>
-            <form className="newsletter-form" onSubmit={handleNewsletterSubmit}>
-              <input
-                type="email"
-                placeholder="you@example.com"
-                value={newsletterEmail}
-                onChange={(e) => setNewsletterEmail(e.target.value)}
-                required
-                disabled={newsletterSuccess}
-                data-testid="newsletter-email"
-              />
-              <button 
-                type="submit" 
-                disabled={newsletterLoading || newsletterSuccess}
-                data-testid="newsletter-submit"
-              >
-                {newsletterLoading ? 'Subscribing...' : newsletterSuccess ? 'Subscribed!' : 'Subscribe →'}
-              </button>
-            </form>
-            {newsletterSuccess && (
-              <div className="newsletter-success">
-                <Check size={14} /> You're on the list!
-              </div>
-            )}
-            <div className="newsletter-count">
-              <Check size={12} /> Join 2,500+ creatives already subscribed
-            </div>
-          </div>
 
-          {/* Payment Methods */}
-          <div className="payment-methods" data-testid="payment-methods">
-            <p>Secure payments via</p>
-            <div className="payment-logos">
-              {isWestern ? (
-                <>
-                  <div className="payment-logo paypal" title="PayPal" style={{ background: '#1c1f2a', padding: '4px 8px', borderRadius: '3px', fontSize: '10px', fontWeight: 'bold', color: '#c084fc', border: '1px solid rgba(124, 111, 247, 0.3)' }}>
-                    <span>PayPal</span>
-                  </div>
-                  <div className="payment-logo visa" title="Visa">
-                    <span>VISA</span>
-                  </div>
-                  <div className="payment-logo mastercard" title="Mastercard">
-                    <span>Mastercard</span>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="payment-logo mpesa" title="M-Pesa">
-                    <span>M-PESA</span>
-                  </div>
-                  <div className="payment-logo visa" title="Visa">
-                    <span>VISA</span>
-                  </div>
-                  <div className="payment-logo mastercard" title="Mastercard">
-                    <span>Mastercard</span>
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-          
-          <div className="trust">
-            <p>Built for creatives across</p>
-            <div className="tlogos">
-              {isWestern ? (
-                <>
-                  <span>Atlanta</span>
-                  <span>London</span>
-                  <span>New York</span>
-                  <span>Toronto</span>
-                  <span>Paris</span>
-                  <span>Diaspora</span>
-                </>
-              ) : (
-                <>
-                  <span>Nairobi</span>
-                  <span>Lagos</span>
-                  <span>Accra</span>
-                  <span>Kampala</span>
-                  <span>Dar es Salaam</span>
-                  <span>Diaspora</span>
-                </>
-              )}
-            </div>
+          <div className="home-bottom-cta" data-testid="home-bottom-cta">
+            <h3>Ready to try Social AI, Brand Kit AI, or Smart CRM?</h3>
+            <p>150 free credits, valid 90 days. No card needed.</p>
+            <button
+              type="button"
+              className="hbp"
+              onClick={() => handleStartFree()}
+              data-testid="bottom-start-free"
+            >
+              Start free
+            </button>
           </div>
         </div>
       </div>

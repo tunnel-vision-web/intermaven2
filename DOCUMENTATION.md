@@ -90,7 +90,7 @@ Both portals share a single authentication layer, credit system, database, and A
 
 ### Frontend (React 18 — Hostinger)
 - Landing pages: Home, Tools, Apps, Pricing, About, Help, Forum, Terms, Privacy
-- Auth modal with multi-step registration wizard
+- Auth modal with 1-step Email & Password registration and tool deep-link redirect
 - Dashboard with 30% sidebar layout
 - All 5 AI tools functional
 - Social AI — full rebuild: 7 platforms, 23 formats, Meta-maximized, hashtag strategy, timing, hooks
@@ -1473,3 +1473,14 @@ Mother-CMS is positioned as a **product differentiator** in addition to internal
   - Added `✨ Guide me — Let Maven AI recommend my persona` (`value="guide_me"`) to the Start Free persona `<select>`.
   - Selecting **Guide me** activates the Maven AI Guide panel, where users describe their business or goals and click **Ask Maven** (`POST /api/ai/detect-personas` with `context: 'guided_onboarding'`) to receive tailored Intermaven persona recommendations; `'guide_me'` is filtered out on submit with `'founder'` fallback.
   - Verified with `backend/tests/test_role_security_and_ai_personas.py` (7/7 passing) and `npm run build`.
+
+## 15.9 December 15, 2026 Homepage & Sign-Up Overhaul (`intermaven.io`)
+- **Single-Hero Homepage & Flagship Focus (`HomePage.js`, `index.html`, `App.css`):**
+  - Replaced the 4-slide hero carousel with a static hero (`"AI tools to brand, promote and get paid. Free to start."`), leading with entrepreneurs and businesses on the Business Portal while keeping the top `Business | Music` portal switcher (`Netbar`) and `"EPK"` on the Music Portal.
+  - Elevated the three flagship tools (**Social AI** at `0 credits / Free`, **Brand Kit AI** at `10 credits per run`, and **Smart CRM** at `Free`) directly below the hero with **Try it** CTAs, followed by a 3-step **How it works** strip and one canonical credits line: `"150 free credits, valid 90 days. No card needed."`
+  - Relabelled `"Trusted by"` to `"One account across your sites"` (`One account works across Intermaven, TuneMavens, TuneStream and SyncMavens.`), removed the homepage newsletter form, and added a bottom **Start free** CTA.
+- **Simplified Navigation & Footer (`Navbar.js`, `Footer.js`):**
+  - Trimmed Navbar to **Tools · Pricing · Who it's for · Log in · Start free** (with **Start free** opening the sign-up modal instead of `/dashboard`), and consolidated **Blog**, **About us**, **Careers**, **Help Center**, **Forum**, and **Affiliate Program** into the Footer.
+- **Tool Page & 1-Step Sign-Up (`AppLandingPage.js`, `AuthFormContent.js`, `authRedirect.js`, `Dashboard.js`, `backend/schemas.py`, `backend/routes/auth.py`):**
+  - Updated Tool pages (`/brandkit`, etc.) with `‹ All tools`, `Start free with {tool}`, `What you get`, and an `Example result` preview.
+  - Simplified registration to 1 screen (`Email`, `Password`, single Terms & Privacy checkbox), made `first_name` optional on `UserCreate`, and wired `preselectedApp` / `?tool=` / `?panel=` deep-linking so users land directly in the clicked tool inside `/dashboard`.

@@ -258,18 +258,19 @@ function EPKPublicPage() {
 function AppLandingRoute({ appId }) {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const targetPanel = appId === 'smartcrm' ? 'crm' : appId;
   const handleOpenAuth = () => {
     if (user) {
-      navigate('/dashboard');
+      navigate(targetPanel ? `/dashboard?panel=${encodeURIComponent(targetPanel)}` : '/dashboard');
     } else {
-      navigate('/auth', { state: { mode: 'register' } });
+      navigate('/auth', { state: { mode: 'register', preselectedApp: appId } });
     }
   };
   const handleOpenSignIn = () => {
     if (user) {
-      navigate('/dashboard');
+      navigate(targetPanel ? `/dashboard?panel=${encodeURIComponent(targetPanel)}` : '/dashboard');
     } else {
-      navigate('/auth', { state: { mode: 'signin' } });
+      navigate('/auth', { state: { mode: 'signin', preselectedApp: appId } });
     }
   };
 
@@ -295,7 +296,7 @@ function App() {
       localStorage.setItem('token', response.data.access_token);
       setInMemoryToken(response.data.access_token);
       setUser(response.data.user);
-      addToast('Welcome back!', `Signed in as ${response.data.user.first_name}`, 'success');
+      addToast('Welcome back!', response.data.user.first_name ? `Signed in as ${response.data.user.first_name}` : `Signed in as ${response.data.user.email}`, 'success');
       return { success: true };
     } catch (error) {
       const message = error.response?.data?.detail || 'Login failed';
@@ -312,7 +313,7 @@ function App() {
       localStorage.setItem('token', response.data.access_token);
       setInMemoryToken(response.data.access_token);
       setUser(response.data.user);
-      addToast('Account Created!', `Welcome to Intermaven, ${response.data.user.first_name}!`, 'success');
+      addToast('Account Created!', response.data.user.first_name ? `Welcome to Intermaven, ${response.data.user.first_name}!` : 'Welcome to Intermaven! You have 150 free credits.', 'success');
       return { success: true };
     } catch (error) {
       const message = error.response?.data?.detail || 'Registration failed';
