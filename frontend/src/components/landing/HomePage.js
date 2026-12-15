@@ -56,7 +56,7 @@ const PORTALS = {
     ftitle: 'AI tools for every stage of your creative career',
     feats: [
       { icon: 'brandkit', bg: 'rgba(124,111,247,.15)', t: 'AI Brand Kit Generator', d: '6-dimension brand name analysis, positioning statement, 3+ taglines, tone-of-voice rules, and colour direction in under 30 seconds.', tag: 'Free · 10 credits', tc: '#c084fc', tb: 'rgba(124,111,247,.15)', appId: 'brandkit' },
-      { icon: 'musicbio', bg: 'rgba(34,211,238,.12)', t: 'Music Bio & Press Kit', d: '100-word streaming bios, 250-word EPK bios, 3-paragraph press narratives, 150-word media pitches, and 3 interview angles.', tag: 'Free · 15 credits', tc: '#22d3ee', tb: 'rgba(34,211,238,.12)', appId: 'musicbio' },
+      { icon: 'musicbio', bg: 'rgba(34,211,238,.12)', t: 'EPK (Electronic Press Kit)', d: 'Hosted artist EPK with AI-written bios & press narratives, 3 customizable templates, Spotify/YouTube embeds, press quotes, tour dates, booking form, and analytics.', tag: 'Free · 15 credits', tc: '#22d3ee', tb: 'rgba(34,211,238,.12)', appId: 'musicbio' },
       { icon: 'social', bg: 'rgba(244,63,94,.12)', t: 'Social AI', d: 'Guided 3-step campaign wizard across 7 platforms & 23 formats with AI visuals, tiered hashtags, and Content Calendar scheduling.', tag: 'Free · 2 accounts', tc: '#f43f5e', tb: 'rgba(244,63,94,.12)', appId: 'social' },
       { icon: 'more', bg: 'rgba(16,185,129,.1)', t: 'Full Creative Ecosystem', d: 'Sync Pitch AI, 181-DSP Distribution Tracker, Split Cascade Ledger, Lyric & Hook AI, and Tour Manager — all in one account.', tag: 'Explore apps', tc: 'var(--mu)', tb: 'rgba(255,255,255,.06)', appId: null, dash: true }
     ],
@@ -64,9 +64,9 @@ const PORTALS = {
     bsub: 'Standalone modules in a growing ecosystem for African artists.',
     bpills: [
       { l: 'Brand Kit AI', lv: true },
-      { l: 'Music Bio AI', lv: true },
+      { l: 'EPK (Electronic Press Kit)', lv: true },
       { l: 'Social AI', lv: true },
-      { l: 'EPK Builder', lv: false },
+      { l: 'Sync Pitch AI', lv: true },
       { l: 'Jakom Music Hub', lv: false }
     ]
   },
@@ -116,7 +116,7 @@ const PORTALS = {
     ],
     ftitle: 'AI and operational tools for Nairobi businesses',
     feats: [
-      { icon: 'crm', bg: 'rgba(59,130,246,.15)', t: 'Smart CRM & Reachout', d: 'Import & validate email-only target groups via CSV, run persona-adaptive playbooks, preview HTML campaigns, and track clicks, RSVPs, and attribution synced live with TuneMavens.', tag: 'Beta Free Credits', tc: '#60a5fa', tb: 'rgba(59,130,246,.15)', appId: 'smartcrm', page: '/smartcrm' },
+      { icon: 'crm', bg: 'rgba(59,130,246,.15)', t: 'Smart CRM & Reachout', d: 'Import & validate email-only target groups via CSV, run persona-adaptive playbooks, preview HTML campaigns, and track clicks, RSVPs, and full-funnel attribution.', tag: 'Beta Free Credits', tc: '#60a5fa', tb: 'rgba(59,130,246,.15)', appId: 'smartcrm', page: '/smartcrm' },
       { icon: 'brandkit', bg: 'rgba(14,148,153,.15)', t: 'Business Brand Kit AI', d: '6-dimension brand name evaluation, market positioning, 3+ taglines, tone-of-voice principles, and colour psychology built for Nairobi SMEs and service brands.', tag: 'Free · 10 credits', tc: '#22d3ee', tb: 'rgba(14,148,153,.15)', appId: 'brandkit', page: '/brandkit' },
       { icon: 'social', bg: 'rgba(244,63,94,.12)', t: 'Social AI', d: 'Generate multi-variation copy across 7 platforms & 23 formats, create AI campaign visuals (1:1, 9:16, 16:9), apply reusable style presets, and schedule to your Content Calendar.', tag: 'Free · 2 accounts', tc: '#f43f5e', tb: 'rgba(244,63,94,.12)', appId: 'social', page: '/social' },
       { icon: 'invoicing', bg: 'rgba(245,158,11,.15)', t: 'Invoicing & Payments', d: 'Multi-currency client invoicing with Pesapal/M-Pesa and Stripe payment links, automated invoice status tracking, and instant receipt delivery.', tag: 'Beta', tc: '#f59e0b', tb: 'rgba(245,158,11,.15)', appId: 'invoicing' }
@@ -344,7 +344,18 @@ function HomePage({ portal = 'music', subdomainPage = null, onOpenAppModal, onOp
   if (isWestern) {
     localizedPortalData.slides = localizeSlides(portalData.slides);
     if (portalData.ftitle) {
-      localizedPortalData.ftitle = portalData.ftitle.replace('Nairobi', 'Atlanta').replace('African', 'independent');
+      localizedPortalData.ftitle = portalData.ftitle.replace('Nairobi', 'US').replace('African', 'independent');
+    }
+    if (portalData.feats) {
+      localizedPortalData.feats = portalData.feats.map(f => ({
+        ...f,
+        t: (f.t || '').replace(/Nairobi/gi, 'US').replace(/M-Pesa/gi, 'Card & ACH'),
+        d: (f.d || '')
+          .replace(/Nairobi SMEs and service brands/gi, 'US businesses and service brands')
+          .replace(/Pesapal\/M-Pesa and Stripe/gi, 'Stripe, ACH, and card')
+          .replace(/M-Pesa/gi, 'Card & ACH')
+          .replace(/Nairobi/gi, 'US'),
+      }));
     }
     if (portalData.btitle) {
       localizedPortalData.btitle = portalData.btitle.replace('Nairobi', 'Atlanta').replace('African', 'independent');

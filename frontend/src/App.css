@@ -2631,6 +2631,22 @@ body,
 
 /* ==================== APP LANDING PAGES ==================== */
 .landing-wrapper { background: var(--bg); min-height: 100vh; color: var(--tx); }
+.landing-top-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 1000;
+  background: transparent;
+  border-bottom: 1px solid transparent;
+  transition: background 0.3s ease, border-color 0.3s ease;
+}
+.landing-wrapper.scrolled .landing-top-bar {
+  background: rgba(6, 8, 19, 0.8);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
 .netbar {
   width: 100%;
   background: transparent;
@@ -2641,11 +2657,7 @@ body,
   transition: background 0.3s ease, border-color 0.3s ease;
 }
 .netbar::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: rgba(15,17,23,0.12);
-  pointer-events: none;
+  display: none;
 }
 .net-inner {
   max-width: 1200px;
@@ -2678,22 +2690,18 @@ body,
   background: var(--gr);
 }
 .landing-nav {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 110;
-  background: rgba(15, 17, 23, 0);
+  background: transparent;
   border-bottom: none;
   transition: background 0.3s ease, border-color 0.3s ease, padding 0.3s ease;
 }
 .landing-wrapper.scrolled .landing-nav {
-  background: rgba(15, 17, 23, 0.82);
-  border-bottom: 1px solid rgba(255,255,255,0.08);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: transparent;
+  border-bottom: none;
 }
 .landing-wrapper.scrolled .netbar {
-  background: rgba(15, 17, 23, 0.92);
-  border-bottom: 1px solid rgba(255,255,255,0.08);
+  background: transparent;
 }
 .nav-inner {
   max-width: 1200px;
@@ -2704,6 +2712,10 @@ body,
   justify-content: space-between;
   gap: 16px;
   flex-wrap: nowrap;
+  transition: padding 0.3s ease;
+}
+.landing-wrapper.scrolled .nav-inner {
+  padding: 8px 24px;
 }
 .logo {
   display: inline-flex;
@@ -2712,13 +2724,15 @@ body,
   font-weight: 800;
   color: #fff;
   letter-spacing: -0.02em;
-  transition: transform 0.25s ease;
-  transform: scale(0.9);
+  transition: transform 0.3s ease;
+  transform-origin: left center;
 }
 .logo-image {
   height: 42px;
   width: auto;
   display: block;
+  transition: transform 0.3s ease, filter 0.3s ease;
+  transform-origin: left center;
 }
 .logo-text {
   display: inline-flex;
@@ -2728,7 +2742,7 @@ body,
 .logo.has-image .logo-text {
   display: none;
 }
-.landing-wrapper.scrolled .logo {
+.landing-wrapper.scrolled .logo-image {
   transform: scale(0.8);
 }
 .logo span { color: var(--a2); }

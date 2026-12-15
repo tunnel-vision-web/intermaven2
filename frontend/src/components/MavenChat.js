@@ -202,16 +202,16 @@ const getPageContext = (pathname, search) => {
 };
 
 const AYO_RESPONSES = {
-  'what can intermaven do': 'Intermaven is your AI-powered toolkit for creatives and businesses. I can help you create professional brand kits, compelling music bios, social media content, sync licensing pitches, Smart CRM outreach, and business pitch decks.',
+  'what can intermaven do': 'Intermaven is your AI-powered toolkit for businesses and creators. On the Business Portal I can help you build Brand Kits, Social AI campaigns, Smart CRM outreach, Pitch Decks, Contracts, and Invoicing. On the Music Portal / TuneMavens, I can help with your EPK (Electronic Press Kit), Sync Pitch AI, and Distribution.',
   'how do i get started': "Getting started is easy:\n1. Click 'Start free' to create your account.\n2. Receive 150 free starter credits (with 0 credit deduction during Beta).\n3. Open your dashboard and try Brand Kit AI, Social AI, or Smart CRM.",
-  'tell me about the ai tools': "We have 5 core AI tools:\n\n- **Brand Kit AI**: Generate logos, color palettes, and brand guidelines\n- **Music Bio**: Create professional artist bios and press materials\n- **Social AI**: Craft engaging social media content\n- **Sync Pitch**: Write pitches for music licensing opportunities\n- **Pitch Deck**: Create business presentations\n\nAll AI tools have 0 credit deduction during Beta.",
-  'which ai tool should i use first': "It depends on what you are building:\n\n- **Musicians / Artists**: Start with Music Bio Generator\n- **Building a brand**: Try Brand Kit AI\n- **Need social content**: Use Social AI\n- **Pitching to labels / supervisors**: Sync Pitch Generator\n- **Business presentations**: Pitch Deck Generator",
-  'how many credits': "Standard tool costs (currently 0 credits charged during Beta):\n\n- Brand Kit: 25 credits\n- Music Bio: 10 credits\n- Social AI: 5 credits\n- Sync Pitch: 15 credits\n- Pitch Deck: 20 credits\n\nFree accounts receive 150 starter credits.",
+  'tell me about the ai tools': "We have 5 core AI tools:\n\n- **Brand Kit AI**: Generate brand analysis, color palettes, taglines, and brand guidelines\n- **EPK (Electronic Press Kit)**: Build a hosted artist EPK with AI-written bios & press narratives, templates, music embeds, tour dates, and booking links\n- **Social AI**: Craft engaging social media content\n- **Sync Pitch**: Write pitches for music licensing opportunities\n- **Pitch Deck**: Create business presentations\n\nAll AI tools have 0 credit deduction during Beta.",
+  'which ai tool should i use first': "It depends on what you are building:\n\n- **Musicians / Artists**: Start with EPK (Electronic Press Kit)\n- **Building a brand**: Try Brand Kit AI\n- **Need social content**: Use Social AI\n- **Pitching to labels / supervisors**: Sync Pitch AI\n- **Business presentations**: Pitch Deck AI",
+  'how many credits': "Standard tool costs (currently 0 credits charged during Beta):\n\n- Brand Kit: 25 credits\n- EPK (Electronic Press Kit) AI Bio: 10 credits\n- Social AI: 5 credits\n- Sync Pitch: 15 credits\n- Pitch Deck: 20 credits\n\nFree accounts receive 150 starter credits.",
   'free plan': "The Free Plan includes:\n\n- 150 starter credits (valid for 90 days)\n- Zero-credit usage during the Beta phase\n- Access to core AI tools & Smart CRM\n- Email & Help Center support\n\nNo credit card required to start.",
   'm-pesa': "We accept M-Pesa payments:\n\n1. Choose your plan (Creator KES 500 or Pro KES 1,500)\n2. Select M-Pesa as payment method\n3. Enter your phone number and confirm the STK push\n4. Credits are added instantly\n\nWe also accept Visa and Mastercard.",
   'upgrade': "Yes, you can upgrade anytime in Settings -> Billing:\n\n- **Creator Plan**: KES 500 for 600 credits\n- **Pro Plan**: KES 1,500 for 2,500 credits\n\nPaid credits never expire.",
-  'difference between tools and apps': '**AI Tools** are our core content generators (Brand Kit, Music Bio, Social AI, Sync Pitch, Pitch Deck).\n\n**Apps** are complete workflow modules such as EPK Builder, Smart CRM & Reachout, and Distribution Tracker.',
-  'epk builder': "EPK Builder lets you build professional Electronic Press Kits with:\n- Hosted profile pages at intermaven.io\n- Downloadable PDF exports\n- Built-in analytics\n- Direct integration with your Music Bio",
+  'difference between tools and apps': '**AI Tools** are our core content generators (Brand Kit AI, Social AI, Pitch Deck AI, and on the Music Portal: EPK AI Bio & Sync Pitch AI).\n\n**Apps** are complete workflow modules such as EPK (Electronic Press Kit), Smart CRM & Reachout, and Distribution Tracker.',
+  'epk builder': "EPK (Electronic Press Kit) lets you build and publish a hosted artist press kit with:\n- Custom artist URL (intermaven.io/artist/yourname) & custom domain hosting\n- Bold, Minimal, or Classic templates with custom brand colors\n- Built-in AI Bio & Press Narrative generator\n- Spotify, Apple Music, YouTube & SoundCloud embeds\n- Press quotes, upcoming tour dates, booking form, and live view analytics",
   'join the beta': "To join any beta program:\n\n1. Go to the Apps page\n2. Select any app marked 'Coming Soon' or 'Beta'\n3. Enter your Email, WhatsApp, or SMS preference to be notified.",
   'brand kit': "To generate a Brand Kit:\n\n1. Open Brand Kit AI from your Dashboard\n2. Enter your brand name, industry, and style preferences\n3. Click 'Generate' to get logos, color palettes, typography, and brand guidelines.",
   'smart crm': 'Smart CRM & Reachout automatically syncs every inbound form lead across Intermaven and lets you automate Email and WhatsApp follow-up campaigns.',
@@ -223,7 +223,7 @@ const AYO_RESPONSES = {
   'add credits': "To add more credits:\n\n1. Go to Dashboard -> Settings -> Billing\n2. Choose Creator (600 credits for KES 500) or Pro (2,500 credits for KES 1,500)\n3. Pay via M-Pesa or Card for instant delivery.",
   'what is intermaven': 'Intermaven is an AI-powered platform built for creatives and entrepreneurs to build brands, automate CRM outreach, create content, and scale their businesses globally.',
   'help me': "I'm Maven, your AI assistant. I can help you with:\n\n- Understanding AI tools on the page you're browsing\n- Navigating the platform\n- Billing, M-Pesa, and affiliate questions\n- Creating a support ticket anytime\n\nType your question or choose a suggestion below!",
-  'default': "I'm here to help! Ask me about:\n- AI tools (Brand Kit AI, Social AI, Smart CRM, Music Bio)\n- Pricing, free Beta credits, and M-Pesa payments\n- The Affiliate Program\n- Technical support & step-by-step guides"
+  'default': "I'm here to help! Ask me about:\n- AI tools (Brand Kit AI, Social AI, Smart CRM, EPK)\n- Pricing, free Beta credits, and payment methods\n- The Affiliate Program\n- Technical support & step-by-step guides"
 };
 
 function MavenChat({ currentPage, isLoggedIn = false, userEmail = null }) {
@@ -416,7 +416,7 @@ function MavenChat({ currentPage, isLoggedIn = false, userEmail = null }) {
     if (lower.includes('error') || lower.includes('bug') || lower.includes('broken') || lower.includes('not working')) {
       return 'technical';
     }
-    if (lower.includes('brand kit') || lower.includes('music bio') || lower.includes('social ai') || lower.includes('generate')) {
+    if (lower.includes('brand kit') || lower.includes('music bio') || lower.includes('epk') || lower.includes('press kit') || lower.includes('social ai') || lower.includes('generate')) {
       return 'ai-tools';
     }
     return 'general';

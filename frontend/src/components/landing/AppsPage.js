@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ALL_APPS } from './AppInfoModal';
 import BetaSignupCard, { BETA_APPS } from './BetaSignupCard';
 import { FlatIcon } from '../FlatIcon';
+import { useRegion } from '../../RegionContext';
 
 const LIVE_APPS = [
   'smartcrm', 'brandkit', 'social', 'calendar', 'musicbio', 'syncpitch',
@@ -43,6 +44,17 @@ const APP_PAGE_COPY = {
 function AppsPage({ portal = 'music', subdomainPage = null, onOpenAppModal, onOpenAuth, onToast }) {
   const navigate = useNavigate();
   const [activeFilter, setActiveFilter] = useState('all');
+  const { country } = useRegion();
+  const isWestern = ['US', 'CA', 'GB', 'IE', 'AU', 'NZ', 'FR', 'DE', 'IT', 'ES', 'NL', 'BE', 'SE', 'NO', 'FI', 'DK', 'AT', 'CH', 'PT', 'PL', 'CZ', 'HU', 'GR'].includes((country || '').toUpperCase());
+  const scrubAppText = (txt) => {
+    if (!isWestern || !txt) return txt;
+    return txt
+      .replace(/M-Pesa & Card POS Terminal/gi, 'Card & Digital POS Terminal')
+      .replace(/Pesapal\/M-Pesa & Stripe/gi, 'Stripe, ACH & card')
+      .replace(/Mobile money & card/gi, 'Card, Apple Pay & digital')
+      .replace(/Nairobi/gi, 'US')
+      .replace(/M-Pesa/gi, 'card & ACH');
+  };
   const pageCopy = APP_PAGE_COPY[subdomainPage] || APP_PAGE_COPY.default;
 
   // Filter apps based on portal
@@ -64,7 +76,7 @@ function AppsPage({ portal = 'music', subdomainPage = null, onOpenAppModal, onOp
 
   const filters = portal === 'music' 
     ? { 'All': 'all', 'Live now': 'live', 'TuneMavens': 'tunemavens', 'AI Tools': 'ai', 'Branding': 'brand' }
-    : { 'All': 'all', 'Live now': 'live', 'TuneMavens': 'tunemavens', 'Business': 'business', 'AI Tools': 'ai' };
+    : { 'All': 'all', 'Live now': 'live', 'Business': 'business', 'AI Tools': 'ai' };
 
   return (
     <>
@@ -169,8 +181,8 @@ function AppsPage({ portal = 'music', subdomainPage = null, onOpenAppModal, onOp
                       {app.ecosystem}
                     </div>
                   )}
-                  <h3>{app.n}</h3>
-                  <p>{app.d}</p>
+                  <h3>{scrubAppText(app.n)}</h3>
+                  <p>{scrubAppText(app.d)}</p>
                   <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: 'auto' }} onClick={(e) => e.stopPropagation()}>
                     {app.page ? (
                       <Link to={app.page} className="apa" style={{ textDecoration: 'none' }}>

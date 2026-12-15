@@ -5,6 +5,7 @@ import { Mail, Lock, User, Phone, Eye, EyeOff, Sparkles } from 'lucide-react';
 import { INTERMAVEN_LOGO } from '../imageRegistry';
 import { useRegion } from '../RegionContext';
 import { INTERMAVEN_PERSONAS, getPersonaMeta } from '../data/personasCatalog';
+import { getPostAuthRedirect } from '../utils/authRedirect';
 
 const WESTERN_COUNTRIES = [
   'US', 'CA', 'GB', 'IE', 'AU', 'NZ', 'FR', 'DE', 'IT', 'ES', 'NL', 'BE',
@@ -258,8 +259,8 @@ function AuthFormContent({ onSuccess }) {
         if (onSuccess) {
           onSuccess();
         } else {
-          const redirect = location.state?.redirect || '/dashboard';
-          navigate(redirect);
+          const redirect = getPostAuthRedirect(location);
+          navigate(redirect, { replace: true });
         }
       } else {
         setFormError(result.error || (isLogin ? 'Sign in failed' : 'Registration failed'));

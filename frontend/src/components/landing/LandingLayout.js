@@ -60,14 +60,16 @@ function LandingLayout({ page = 'home', onOpenAuth, onOpenSignIn, addToast, chil
   return (
     <CmsProvider portal={portal}>
       <div className={`landing-wrapper ${scrolled ? 'scrolled' : ''}`}>
-        <Netbar 
-          portal={portal}
-          onPortalChange={handlePortalChange}
-        />
-        <Navbar 
-          onOpenAuth={onOpenAuth} 
-          onOpenSignIn={onOpenSignIn} 
-        />
+        <header className="landing-top-bar">
+          <Netbar 
+            portal={portal}
+            onPortalChange={handlePortalChange}
+          />
+          <Navbar 
+            onOpenAuth={onOpenAuth} 
+            onOpenSignIn={onOpenSignIn} 
+          />
+        </header>
         
         {showFullHeader && (
           <PageHeader 

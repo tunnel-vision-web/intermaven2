@@ -1,5 +1,6 @@
 import React from 'react';
 import { FlatIcon } from '../FlatIcon';
+import { useRegion } from '../../RegionContext';
 
 // App info data matching the original js/data.js
 const APP_INFO = {
@@ -19,11 +20,11 @@ const APP_INFO = {
     badge: 'TuneMavens App • Live',
     badgeCol: 'rgba(34,211,238,.15)',
     badgeTx: '#22d3ee',
-    pitch: 'EPK Builder & Music Bio is the unified TuneMavens press kit studio — writing your short bio, full press narrative, cold pitch emails, and publishing a hosted Electronic Press Kit with audio, photos, and booking links.',
+    pitch: 'EPK (Electronic Press Kit) is the unified TuneMavens & Intermaven press kit studio — build a hosted artist page (intermaven.io/artist/you) with Bold/Minimal/Classic templates, AI-written bios & press narratives, Spotify/YouTube embeds, press quotes, tour dates, a booking form, custom domain hosting, and live analytics.',
     steps: [
-      { n: '1', t: 'Tell us your story', d: 'Artist name, genre, origin, key milestones, photos, and audio links.', c: 'var(--btn)' },
-      { n: '2', t: 'Generate bios & theme', d: 'AI writes your press kit narrative while EPK Builder styles your hosted page.', c: 'var(--a2)' },
-      { n: '3', t: 'Publish & share one link', d: 'Share your hosted TuneMavens/Intermaven EPK or export PDFs for bookers.', c: 'var(--gr)' }
+      { n: '1', t: 'Claim URL & pick a template', d: 'Choose Bold, Minimal, or Classic, set brand colors, and add music & press links.', c: 'var(--btn)' },
+      { n: '2', t: 'Generate AI bio & press kit', d: 'AI writes your short bio, full EPK bio, press narrative, and media pitch.', c: 'var(--a2)' },
+      { n: '3', t: 'Publish, book & track', d: 'Share one hosted EPK link with tour dates, booking form, and view analytics.', c: 'var(--gr)' }
     ],
     credits: 'Live now • Included in EPK Builder (0 credits during Beta)'
   },
@@ -154,35 +155,61 @@ const ALL_APPS = [
   { id: 'brandkit', n: 'Brand Kit AI', icon: 'brandkit', col: '#10b981', d: 'Brand names, taglines, color palettes & guidelines', p: 'both', ecosystem: 'Intermaven', page: '/brandkit' },
   { id: 'social', n: 'Social AI', icon: 'social', col: '#f43f5e', d: 'Multi-platform social management & campaigns', p: 'both', ecosystem: 'Intermaven', page: '/social' },
   { id: 'calendar', n: 'Content Calendar', icon: 'social', col: '#fb7185', d: 'Cross-platform post scheduler with peak engagement windows', p: 'both', ecosystem: 'Intermaven', page: '/dashboard?tab=calendar' },
-  { id: 'musicbio', n: 'EPK Builder & Music Bio', icon: 'epk', col: '#22d3ee', d: 'Hosted TuneMavens EPKs, artist bios & press materials', p: 'both', ecosystem: 'TuneMavens', page: '/musicbio' },
-  { id: 'syncpitch', n: 'Sync Pitch AI', icon: 'syncpitch', col: '#f59e0b', d: 'Film, TV and advertising sync pitches', p: 'both', ecosystem: 'Intermaven · TuneMavens', page: '/syncpitch' },
-  { id: 'distro', n: 'Distribution Tracker', icon: 'distro', col: '#0ea5e9', d: '181 DSPs & DDEX 3.8 release tracking, ISRC/UPC & bulk delivery', p: 'both', ecosystem: 'TuneMavens', page: '/distro' },
-  { id: 'catalogue', n: 'Catalogue Machine & Release Engine', icon: 'distro', col: '#a855f7', d: 'ISRC/UPC catalog management & release readiness', p: 'both', ecosystem: 'TuneMavens', page: '/dashboard?tab=distro' },
-  { id: 'ledger', n: 'Split Cascade Ledger', icon: 'crm', col: '#10b981', d: 'Automated collaborator royalty splits & payouts', p: 'both', ecosystem: 'TuneMavens', page: '/dashboard?tab=distro' },
-  { id: 'royalties', n: 'Royalty Calculator', icon: 'syncpitch', col: '#f59e0b', d: 'Multi-DSP streaming payout projections & split cascade modeling', p: 'both', ecosystem: 'Intermaven · TuneMavens', page: '/dashboard?tab=royalties' },
-  { id: 'lyrichook', n: 'Lyric & Hook AI', icon: 'epk', col: '#f43f5e', d: 'Genre-specific hooks, verse bars, rhyme schemes & cadence notes', p: 'music', ecosystem: 'Intermaven · TuneMavens', page: '/dashboard?tab=lyrichook' },
-  { id: 'tours', n: 'Tour Manager', icon: 'distro', col: '#22d3ee', d: 'Show routing, hotels, VIP guest lists & TuneMavens Events sync', p: 'both', ecosystem: 'Intermaven · TuneMavens', page: '/dashboard?tab=tours' },
+  { id: 'musicbio', n: 'EPK (Electronic Press Kit)', icon: 'epk', col: '#22d3ee', d: 'Hosted artist EPKs with AI bios, templates, embeds, tour dates & analytics', p: 'music', ecosystem: 'TuneMavens', page: '/musicbio' },
+  { id: 'syncpitch', n: 'Sync Pitch AI', icon: 'syncpitch', col: '#f59e0b', d: 'Film, TV and advertising sync pitches', p: 'music', ecosystem: 'TuneMavens', page: '/syncpitch' },
+  { id: 'distro', n: 'Distribution Tracker', icon: 'distro', col: '#0ea5e9', d: '181 DSPs & DDEX 3.8 release tracking, ISRC/UPC & bulk delivery', p: 'music', ecosystem: 'TuneMavens', page: '/distro' },
+  { id: 'catalogue', n: 'Catalogue Machine & Release Engine', icon: 'distro', col: '#a855f7', d: 'ISRC/UPC catalog management & release readiness', p: 'music', ecosystem: 'TuneMavens', page: '/dashboard?tab=distro' },
+  { id: 'ledger', n: 'Split Cascade Ledger', icon: 'crm', col: '#10b981', d: 'Automated collaborator royalty splits & payouts', p: 'music', ecosystem: 'TuneMavens', page: '/dashboard?tab=distro' },
+  { id: 'royalties', n: 'Royalty Calculator', icon: 'syncpitch', col: '#f59e0b', d: 'Multi-DSP streaming payout projections & split cascade modeling', p: 'music', ecosystem: 'TuneMavens', page: '/dashboard?tab=royalties' },
+  { id: 'lyrichook', n: 'Lyric & Hook AI', icon: 'epk', col: '#f43f5e', d: 'Genre-specific hooks, verse bars, rhyme schemes & cadence notes', p: 'music', ecosystem: 'TuneMavens', page: '/dashboard?tab=lyrichook' },
+  { id: 'tours', n: 'Tour Manager', icon: 'distro', col: '#22d3ee', d: 'Show routing, hotels, VIP guest lists & TuneMavens Events sync', p: 'music', ecosystem: 'TuneMavens', page: '/dashboard?tab=tours' },
   { id: 'merchbrief', n: 'Merch Designer Brief', icon: 'brandkit', col: '#10b981', d: 'Apparel GSM specs, print dimensions & vendor checklists', p: 'both', ecosystem: 'Intermaven', page: '/dashboard?tab=merchbrief' },
-  { id: 'pos', n: 'M-Pesa & Card POS Terminal', icon: 'pos', col: '#0e9499', d: 'Mobile money & card point of sale for events & merch', p: 'both', ecosystem: 'Intermaven · TuneMavens', page: '/dashboard?tab=pos' },
-  { id: 'hosting', n: 'Hosting & Domain Manager', icon: 'brandkit', col: '#38bdf8', d: 'Custom domains, SSL & instant EPK/brand site hosting', p: 'both', ecosystem: 'TuneMavens', page: '/dashboard?tab=hosting' },
+  { id: 'pos', n: 'M-Pesa & Card POS Terminal', icon: 'pos', col: '#0e9499', d: 'Mobile money & card point of sale for events & merch', p: 'both', ecosystem: 'Intermaven', page: '/dashboard?tab=pos' },
+  { id: 'hosting', n: 'Hosting & Domain Manager', icon: 'brandkit', col: '#38bdf8', d: 'Custom domains, SSL & instant brand site hosting', p: 'both', ecosystem: 'Intermaven', page: '/dashboard?tab=hosting' },
   { id: 'bizpitch', n: 'Pitch Deck AI', icon: 'bizpitch', col: '#8b5cf6', d: 'Investor-ready business pitch decks & executive summaries', p: 'both', ecosystem: 'Intermaven', page: '/dashboard?tab=bizpitch' },
   { id: 'contracts', n: 'Business Contract Builder', icon: 'contracts', col: '#a78bfa', d: 'NDAs, Work-for-Hire, Collaboration & Client Service agreements with e-sign', p: 'both', ecosystem: 'Intermaven', page: '/dashboard?tab=contracts' },
-  { id: 'pressrelease', n: 'Press Release AI', icon: 'bizpitch', col: '#38bdf8', d: 'AP-style newsroom press releases for launches, releases & events', p: 'both', ecosystem: 'Intermaven', page: '/dashboard?tab=pressrelease' },
+  { id: 'pressrelease', n: 'Press Release AI', icon: 'bizpitch', col: '#38bdf8', d: 'AP-style newsroom press releases for launches & events', p: 'both', ecosystem: 'Intermaven', page: '/dashboard?tab=pressrelease' },
   { id: 'invoices', n: 'Invoice & Payments', icon: 'pos', col: '#10b981', d: 'Multi-currency client invoicing with Pesapal/M-Pesa & Stripe links', p: 'both', ecosystem: 'Intermaven', page: '/dashboard?tab=invoices' },
-  { id: 'grants', n: 'Grant Finder', icon: 'crm', col: '#34d399', d: 'Curated arts, music & SME grants with AI proposal drafting', p: 'both', ecosystem: 'Intermaven', page: '/dashboard?tab=grants' },
+  { id: 'grants', n: 'Grant Finder', icon: 'crm', col: '#34d399', d: 'Curated SME, startup & creative grants with AI proposal drafting', p: 'both', ecosystem: 'Intermaven', page: '/dashboard?tab=grants' },
   { id: 'outputs', n: 'AI Output Library', icon: 'brandkit', col: '#10b981', d: 'Auto-saved archive of all AI generations with search & export', p: 'both', ecosystem: 'Intermaven', page: '/dashboard?tab=outputs' },
   { id: 'files', n: 'File Manager', icon: 'crm', col: '#22d3ee', d: 'Cloud-ready asset folders, sharing links & storage management', p: 'both', ecosystem: 'Intermaven', page: '/dashboard?tab=filemanager' }
 ];
 
 function AppInfoModal({ isOpen, appId, onClose, onGetStarted, onToast }) {
+  const { country } = useRegion();
+  const isWestern = ['US', 'CA', 'GB', 'IE', 'AU', 'NZ', 'FR', 'DE', 'IT', 'ES', 'NL', 'BE', 'SE', 'NO', 'FI', 'DK', 'AT', 'CH', 'PT', 'PL', 'CZ', 'HU', 'GR'].includes((country || '').toUpperCase());
+
   if (!isOpen || !appId) return null;
 
-  const app = ALL_APPS.find(a => a.id === appId) || (appId === 'epk' ? ALL_APPS.find(a => a.id === 'musicbio') : null);
-  const info = APP_INFO[appId];
+  const scrub = (txt) => {
+    if (!isWestern || !txt || typeof txt !== 'string') return txt;
+    return txt
+      .replace(/tailored to the African market/gi, 'tailored to your market')
+      .replace(/designed for African markets/gi, 'designed for modern brands')
+      .replace(/Nairobi SMEs/gi, 'US businesses')
+      .replace(/Nairobi and African audiences/gi, 'modern audiences')
+      .replace(/Nairobi/gi, 'US')
+      .replace(/M-Pesa STK push, card tap, or cash\. Receipts by WhatsApp or SMS\./gi, 'Card tap, Apple Pay, Google Pay, or cash. Instant email & SMS receipts.')
+      .replace(/M-Pesa-native/gi, 'card & digital-first')
+      .replace(/Accept M-Pesa, card, and cash/gi, 'Accept card, Apple Pay, and cash')
+      .replace(/Pesapal\/M-Pesa & Stripe/gi, 'Stripe, ACH & card')
+      .replace(/M-Pesa & Card POS Terminal/gi, 'Card & Digital POS Terminal')
+      .replace(/M-Pesa/gi, 'card & ACH');
+  };
 
-  if (!app || !info) {
+  const rawApp = ALL_APPS.find(a => a.id === appId) || (appId === 'epk' ? ALL_APPS.find(a => a.id === 'musicbio') : null);
+  const rawInfo = APP_INFO[appId];
+
+  if (!rawApp || !rawInfo) {
     return null;
   }
+
+  const app = { ...rawApp, n: scrub(rawApp.n), d: scrub(rawApp.d) };
+  const info = {
+    ...rawInfo,
+    pitch: scrub(rawInfo.pitch),
+    steps: (rawInfo.steps || []).map(s => ({ ...s, t: scrub(s.t), d: scrub(s.d) })),
+  };
 
   const isLive = ['smartcrm', 'brandkit', 'musicbio', 'epk', 'syncpitch', 'social', 'distro', 'pos', 'catalogue', 'ledger', 'hosting', 'bizpitch'].includes(appId);
 

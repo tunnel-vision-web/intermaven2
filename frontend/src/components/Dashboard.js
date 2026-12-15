@@ -44,6 +44,39 @@ const APPS = {
   hosting: { id: 'hosting', name: 'Hosting Manager', color: '#10b981', icon: Globe, portals: ['business'] }
 };
 
+const IS_LOCAL_HOST =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+const TUNEMAVENS_DASHBOARD_URL =
+  process.env.REACT_APP_TUNEMAVENS_URL ||
+  (IS_LOCAL_HOST
+    ? `http://${window.location.hostname}:3000/#/dashboard`
+    : 'https://tunemavens.com/#/dashboard');
+
+const TUNESTREAM_DASHBOARD_URL =
+  process.env.REACT_APP_TUNESTREAM_URL ||
+  (IS_LOCAL_HOST
+    ? `http://${window.location.hostname}:3001/#/dashboard`
+    : 'https://tunestream.co/#/dashboard');
+
+const SYNCMAVENS_DASHBOARD_URL =
+  process.env.REACT_APP_SYNCMAVENS_URL ||
+  (IS_LOCAL_HOST
+    ? `http://${window.location.hostname}:3002/#/dashboard`
+    : 'https://syncmavens.com/#/dashboard');
+
+const appendSsoToken = (baseUrl) => {
+  try {
+    const tok = localStorage.getItem('token');
+    if (!tok) return baseUrl;
+    const sep = baseUrl.includes('?') ? '&' : '?';
+    return `${baseUrl}${sep}token=${encodeURIComponent(tok)}`;
+  } catch (_) {
+    return baseUrl;
+  }
+};
+
 const ALL_PORTALS = [
   { id: 'business', label: 'Business', enabled: true },
   { id: 'hospitality', label: 'Hospitality', enabled: false, comingSoon: true },
@@ -605,25 +638,29 @@ function Dashboard({ initialPanel = 'overview' }) {
       {/* TOP LOGO BAR */}
       <div style={{ 
         width: '100%', 
-        height: '70px', 
+        minHeight: '68px', 
         flexShrink: 0,
         backgroundColor: '#1e2937', 
         borderBottom: '1px solid #334155', 
         display: 'flex', 
         alignItems: 'center', 
         justifyContent: 'space-between',
+        flexWrap: 'nowrap',
+        gap: '12px',
+        padding: '10px 16px 10px 0',
+        boxSizing: 'border-box',
         position: 'relative',
         zIndex: 50
       }}>
         {/* Centered logo container horizontally matching the sidebar width */}
         <div style={{ 
           width: sidebarWidth, 
+          flexShrink: 0,
           display: 'flex', 
           flexDirection: 'column',
           justifyContent: 'center', 
           alignItems: 'center',
           transition: 'all 0.3s ease',
-          height: '100%'
         }}>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
             <img 
@@ -645,18 +682,95 @@ function Dashboard({ initialPanel = 'overview' }) {
         </div>
 
         {/* Top-Right Header Elements */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', paddingRight: '20px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flex: '1 1 auto', minWidth: 0, gap: '8px 10px', flexWrap: 'wrap' }}>
+
+          {/* Platform Switcher (Intermaven <-> TuneMavens / TuneStream / SyncMavens) */}
+          <div
+            data-testid="dashboard-platform-switcher"
+            role="navigation"
+            aria-label="Platform Switcher"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              height: '32px',
+              boxSizing: 'border-box',
+              background: 'rgba(15, 23, 42, 0.7)',
+              border: '1px solid #334155',
+              borderRadius: '8px',
+              padding: '2px',
+              gap: '2px',
+              flexShrink: 0,
+            }}
+          >
+            <span
+              aria-current="page"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                height: '26px',
+                padding: '0 9px',
+                borderRadius: '6px',
+                background: 'rgba(34, 211, 238, 0.16)',
+                border: '1px solid rgba(34, 211, 238, 0.35)',
+                color: '#22d3ee',
+                fontSize: '11.5px',
+                fontWeight: 700,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <Briefcase size={12} />
+              <span>Intermaven</span>
+            </span>
+            {[
+              { id: 'tunemavens', label: 'TuneMavens', href: appendSsoToken(TUNEMAVENS_DASHBOARD_URL), hoverBg: 'rgba(192, 132, 252, 0.14)', hoverColor: '#e9d5ff', icon: Music },
+              { id: 'tunestream', label: 'TuneStream', href: appendSsoToken(TUNESTREAM_DASHBOARD_URL), hoverBg: 'rgba(34, 211, 238, 0.14)', hoverColor: '#67e8f9', icon: null },
+              { id: 'syncmavens', label: 'SyncMavens', href: appendSsoToken(SYNCMAVENS_DASHBOARD_URL), hoverBg: 'rgba(16, 185, 129, 0.14)', hoverColor: '#6ee7b7', icon: null },
+            ].map((plat) => (
+              <a
+                key={plat.id}
+                href={plat.href}
+                data-testid={`platform-switch-${plat.id}`}
+                title={`Switch to ${plat.label} Dashboard`}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  height: '26px',
+                  padding: '0 8px',
+                  borderRadius: '6px',
+                  color: '#cbd5e1',
+                  fontSize: '11.5px',
+                  fontWeight: 600,
+                  textDecoration: 'none',
+                  whiteSpace: 'nowrap',
+                  transition: 'all 0.15s ease',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.background = plat.hoverBg;
+                  e.currentTarget.style.color = plat.hoverColor;
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = 'transparent';
+                  e.currentTarget.style.color = '#cbd5e1';
+                }}
+              >
+                {plat.icon && <plat.icon size={12} />}
+                <span>{plat.label}</span>
+              </a>
+            ))}
+          </div>
           
           {/* Role / Persona Switcher (Only for Admins or Multi-Role users with 2+ onboarded roles) */}
           {canShowRoleSwitcher && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(255,255,255,0.04)', border: '1px solid #334155', borderRadius: '8px', padding: '4px 8px' }}>
-              <FlatIcon name={getPersonaMeta(user?.role || user?.persona).icon} size={20} color={getPersonaMeta(user?.role || user?.persona).accent} />
+            <div style={{ display: 'inline-flex', alignItems: 'center', height: '32px', boxSizing: 'border-box', gap: '6px', background: 'rgba(255,255,255,0.04)', border: '1px solid #334155', borderRadius: '8px', padding: '0 8px', flexShrink: 0 }}>
+              <FlatIcon name={getPersonaMeta(user?.role || user?.persona).icon} size={18} color={getPersonaMeta(user?.role || user?.persona).accent} />
               <select
                 value={user?.role || user?.persona || 'founder'}
                 onChange={(e) => handleSwitchRole(e.target.value)}
                 aria-label="Active Persona"
                 data-testid="dashboard-persona-select"
-                style={{ background: 'transparent', border: 'none', color: '#e2e8f0', fontSize: '12px', fontWeight: 600, cursor: 'pointer', outline: 'none' }}
+                style={{ background: 'transparent', border: 'none', color: '#e2e8f0', fontSize: '11.5px', fontWeight: 600, cursor: 'pointer', outline: 'none', height: '28px' }}
               >
                 {isAdminUser && (
                   <option value="admin" style={{ background: '#0f172a' }}>System Admin</option>
@@ -684,14 +798,20 @@ function Dashboard({ initialPanel = 'overview' }) {
 
           {/* Account Type Badge */}
           <div style={{ 
+            display: 'inline-flex',
+            alignItems: 'center',
+            height: '32px',
+            boxSizing: 'border-box',
             backgroundColor: getBadgeColor(), 
             color: '#ffffff', 
-            padding: '5px 12px', 
+            padding: '0 10px', 
             borderRadius: '6px', 
             fontSize: '11px', 
             fontWeight: 700,
             textTransform: 'uppercase',
-            letterSpacing: '0.05em'
+            letterSpacing: '0.05em',
+            whiteSpace: 'nowrap',
+            flexShrink: 0,
           }}>
             {getAccountTypeLabel()}
           </div>
@@ -703,13 +823,19 @@ function Dashboard({ initialPanel = 'overview' }) {
             rel="noopener noreferrer"
             data-testid="view-site-link"
             style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              height: '32px',
+              boxSizing: 'border-box',
               color: '#cbd5e1',
-              fontSize: '12px',
+              fontSize: '11.5px',
               fontWeight: 600,
               textDecoration: 'none',
-              padding: '6px 10px',
+              padding: '0 10px',
               border: '1px solid #334155',
               borderRadius: '8px',
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
               transition: 'all 0.2s'
             }}
           >

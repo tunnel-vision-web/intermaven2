@@ -36,11 +36,11 @@
 
 Intermaven is a dual-portal AI-powered creative and business tools ecosystem built for African entrepreneurs, musicians, and artists.
 
-**Portal 1 — intermaven.io**
-AI tools for creative business: brand kits, music bios, social content, sync pitches, pitch decks, EPK builder, CRM, file management, and admin.
+**Portal 1 — intermaven.io (Business Portal)**
+AI and operational tools for businesses: Brand Kit AI, Social AI, Smart CRM & Reachout, Pitch Deck AI, Business Contracts, Invoicing, Grant Finder, and POS.
 
-**Portal 2 — tunemavens.com**
-Africa's music ecosystem: streaming, distribution, sync licensing, DJ tools, label management, corporate advertising, and media house licensing.
+**Portal 2 — tunemavens.com / Music Portal**
+Music & creative ecosystem: EPK (Electronic Press Kit), Sync Pitch AI, Distribution Tracker (181 DSPs), Catalogue Machine, Split Cascade Ledger, Royalty Calculator, Lyric & Hook AI, and Tour Manager.
 
 Both portals share a single authentication layer, credit system, database, and AI infrastructure.
 
@@ -57,11 +57,11 @@ Both portals share a single authentication layer, credit system, database, and A
 | Tool | Credits per Run |
 |------|----------------|
 | Brand Kit AI | 10 |
-| Music Bio & Press Kit | 15 |
+| EPK (Electronic Press Kit) AI Bio | 15 |
 | Social AI | Free |
 | Sync Pitch AI | 20 |
 | Pitch Deck AI | 18 |
-| EPK Builder (AI bio generation) | 15 |
+| EPK Builder (Hosted Press Kit) | 15 |
 
 ---
 

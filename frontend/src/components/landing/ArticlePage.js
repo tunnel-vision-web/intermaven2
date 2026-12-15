@@ -230,7 +230,7 @@ Credits are tokens that you spend each time you use an AI tool. Different tools 
 | Tool | Credits per Use |
 |---|---|
 | Social AI | 5 credits |
-| Music Bio Generator | 10 credits |
+| EPK (Electronic Press Kit) AI Bio | 10 credits |
 | Sync Pitch Generator | 15 credits |
 | Pitch Deck Generator | 20 credits |
 | Brand Kit Generator | 25 credits |
@@ -330,9 +330,9 @@ Create anticipation.
 
 *Good: "Currently finishing her debut EP, due Spring 2026."*
 
-### Using Intermaven's Music Bio Generator
+### Using Intermaven's EPK (Electronic Press Kit) Builder
 
-When using our AI tool, provide:
+Inside your EPK Builder, you can publish a hosted artist page (intermaven.io/artist/yourname) with Bold, Minimal, or Classic templates, custom brand colors, Spotify/Apple Music/YouTube/SoundCloud embeds, press quotes, tour dates, a booking form, and live view analytics. When generating your AI bio inside the EPK, provide:
 
 1. **Your Artist Name** - Include any name variations
 2. **Genre(s)** - Be specific (e.g., "Afro-fusion with R&B influences")
@@ -367,7 +367,7 @@ Lead with achievements. Story becomes secondary. Include tour dates, major relea
 
 ---
 
-Ready to write your bio? Try the Music Bio Generator with these tips in mind!
+Ready to build your press kit? Try the EPK (Electronic Press Kit) Builder with these tips in mind!
     `
   },
   'social-ai-content-calendar': {

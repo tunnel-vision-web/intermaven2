@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { X } from 'lucide-react';
 import AuthFormContent from './AuthFormContent';
+import { getPostAuthRedirect } from '../utils/authRedirect';
 
 function AuthModal({ onClose }) {
   const navigate = useNavigate();
@@ -22,9 +23,8 @@ function AuthModal({ onClose }) {
   };
 
   const handleSuccess = () => {
-    const redirect = location.state?.redirect || '/dashboard';
-    navigate(redirect);
-    if (onClose) onClose();
+    const redirect = getPostAuthRedirect(location);
+    navigate(redirect, { replace: true });
   };
 
   return (

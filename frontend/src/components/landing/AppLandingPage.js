@@ -21,6 +21,8 @@ function localizeForWest(text) {
     .replace(/Nairobi accelerator/gi, 'US accelerator')
     .replace(/Nairobi and East African/gi, 'US and global creator')
     .replace(/Nairobi and East Africa/gi, 'US and global creator')
+    .replace(/East African investment landscape/gi, 'modern investment landscape')
+    .replace(/East African/gi, 'US')
     .replace(/Optimal timing for African audiences?/gi, 'Optimal timing for global audiences')
     .replace(/Kenyan telco/gi, 'major brand')
     .replace(/specific to African markets\??/gi, 'tailored to your market?')
@@ -96,16 +98,16 @@ const APP_CONFIGS = {
     ],
   },
   musicbio: {
-    name: 'Music Bio & Press Kit',
-    tagline: 'Your artist story, told professionally',
-    description: 'AI-written artist bios, press narratives, and media pitches built for African musicians looking to break internationally.',
+    name: 'EPK (Electronic Press Kit)',
+    tagline: 'Your hosted artist EPK, bio & press kit in one link',
+    description: 'Build and publish a hosted Electronic Press Kit (intermaven.io/artist/you) with AI-written bios and press narratives, customizable Bold/Minimal/Classic templates, Spotify & YouTube embeds, press quotes, tour dates, booking forms, and view analytics.',
     color: '#22d3ee',
     cost: 15,
     icon: '🎵',
     slides: [
-      { dot: '#22d3ee', badge: 'Music Bio AI', h: 'Your artist story, told professionally', s: "AI-written artist bios, press narratives, and media pitches built for African musicians.", b1: 'Try free', b1link: '#', b2: 'See features', b2link: '#features' },
-      { dot: '#22d3ee', badge: 'Press Narrative', h: '3-paragraph story arc for music journalists', s: "Professional press narratives that capture your unique journey and sound.", b1: 'Generate narrative', b1link: '#', b2: 'View examples', b2link: '#examples' },
-      { dot: '#22d3ee', badge: 'Media Pitch', h: 'Ready-to-send pitches for blogs and playlists', s: "Targeted pitches for music supervisors, bloggers, and playlist curators.", b1: 'Create pitch', b1link: '#', b2: 'Pricing', b2link: '#pricing' }
+      { dot: '#22d3ee', badge: 'EPK Builder', h: 'Your hosted artist EPK in one shareable link', s: "Publish a custom-themed Electronic Press Kit with AI bios, music embeds, press quotes, tour dates, and a built-in booking form.", b1: 'Build my EPK', b1link: '#', b2: 'See features', b2link: '#features' },
+      { dot: '#22d3ee', badge: 'AI Bio & Press Kit', h: 'AI-written bios & press narratives built in', s: "Generate short streaming bios, 250-word EPK bios, 3-paragraph press narratives, and media pitches right inside your EPK.", b1: 'Generate EPK bio', b1link: '#', b2: 'View examples', b2link: '#examples' },
+      { dot: '#22d3ee', badge: 'Custom Themes & Analytics', h: 'Bold, Minimal, or Classic — with live analytics', s: "Customize brand colors, connect your own domain, embed Spotify/Apple Music/YouTube, and track EPK views from labels and bookers.", b1: 'Launch EPK', b1link: '#', b2: 'Pricing', b2link: '#pricing' }
     ],
     backgrounds: [
       'linear-gradient(180deg, #22d3ee22 0%, #22d3ee44 50%, #08090d 100%)',
@@ -118,17 +120,17 @@ const APP_CONFIGS = {
       linkedin: 'https://linkedin.com/company/intermaven-music'
     },
     features: [
-      { label: 'Short Bio (100 words)', desc: 'Perfect for streaming profiles and social media' },
-      { label: 'Full Bio (250 words)', desc: 'For press kits, websites, and media packages' },
-      { label: 'Press Narrative', desc: '3-paragraph story arc for music journalists' },
-      { label: 'Media Pitch (150 words)', desc: 'Ready-to-send pitch for blogs and playlists' },
-      { label: '3 Interview Angles', desc: 'Story hooks to pitch to radio and podcast hosts' },
-      { label: 'Multiple Tones', desc: 'Professional, bold, conversational, or storytelling' },
+      { label: 'Hosted EPK URL & Custom Domain', desc: 'Publish at intermaven.io/artist/yourname or connect a custom domain' },
+      { label: 'AI Bio & Press Narrative', desc: 'Generate short bios, 250-word EPK bios, press narratives & media pitches' },
+      { label: '3 Pro Templates & Brand Colors', desc: 'Choose Bold, Minimal, or Classic layouts with custom primary/accent colors' },
+      { label: 'Music & Media Embeds', desc: 'Showcase Spotify, Apple Music, YouTube, SoundCloud, and press photos' },
+      { label: 'Events, Press Quotes & Booking', desc: 'List upcoming shows, press coverage links, and a direct booking contact form' },
+      { label: 'Live EPK Analytics', desc: 'Track page views and engagement from promoters, labels, and journalists' },
     ],
     steps: [
-      { title: 'Describe your story', desc: 'Name, genre, origin, milestones, and tone' },
-      { title: 'AI writes everything', desc: 'Short bio, full bio, press narrative, and pitch' },
-      { title: 'Send to the world', desc: 'Paste into your EPK, emails, or streaming profiles' },
+      { title: 'Set up your EPK profile', desc: 'Claim your artist URL, pick a template, and add genre, photos & music links' },
+      { title: 'Generate AI bio & press copy', desc: 'Auto-write your short bio, full EPK bio, press narrative, and media pitch' },
+      { title: 'Publish & share one link', desc: 'Go live with your hosted EPK, booking form, tour dates, and analytics' },
     ],
     testimonials: [
       { quote: "My Spotify bio went from 2 followers asking 'who is this?' to press requests in one week.", name: 'Savara M.', role: 'Afro-soul artist, Nairobi' },
@@ -403,8 +405,10 @@ function AppLandingPage({ appId, onOpenAuth, onOpenSignIn }) {
 
   return (
     <div className={`landing-wrapper app-landing ${scrolled ? 'scrolled' : ''}`}>
-      <Netbar portal="business" />
-      <Navbar onOpenAuth={onOpenAuth} onOpenSignIn={onOpenSignIn} portal="business" />
+      <header className="landing-top-bar">
+        <Netbar portal="business" />
+        <Navbar onOpenAuth={onOpenAuth} onOpenSignIn={onOpenSignIn} portal="business" />
+      </header>
 
       {/* Hero */}
       <div className="hw" data-testid="hero-section">
@@ -642,7 +646,7 @@ function AppLandingPage({ appId, onOpenAuth, onOpenSignIn }) {
               </div>
               <div className="footer-copy">
                 © {new Date().getFullYear()} Intermaven Ltd.<br />
-                Nairobi, Kenya
+                {isWestern ? 'Atlanta, USA' : 'Nairobi, Kenya'}
               </div>
             </div>
           </div>
@@ -655,7 +659,7 @@ function AppLandingPage({ appId, onOpenAuth, onOpenSignIn }) {
               <span className="fbl">Refund Policy</span>
             </div>
             <div style={{ fontSize: '11px', color: 'var(--mu2)' }}>
-              Made with ❤ in Nairobi
+              {isWestern ? 'Made with ❤ in Atlanta' : 'Made with ❤ in Nairobi'}
             </div>
           </div>
         </div>

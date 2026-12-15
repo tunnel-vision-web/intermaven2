@@ -243,11 +243,12 @@ const TOOL_PAGE_COPY = {
 
 // Tool definitions for landing page (Smart CRM featured on top row; Pitch Deck AI lives on TuneMavens)
 const TOOL_CARDS = [
-  { icon: 'crm', color: '#3b82f6', n: 'Smart CRM & Reachout', d: 'Email-only target groups, persona playbooks & tracked reachout', cost: 'FREE DURING BETA', costColor: 'var(--gr)', page: '/smartcrm' },
-  { icon: 'brandkit', color: '#10b981', n: 'Brand Kit AI', d: 'Name, taglines, tone of voice, colour direction', cost: 'FREE DURING BETA', costColor: 'var(--gr)', page: '/brandkit' },
-  { icon: 'social', color: '#f43f5e', n: 'Social AI', d: 'Captions, hashtags, posting times for any platform', cost: 'FREE DURING BETA', costColor: 'var(--gr)', page: '/social' },
-  { icon: 'musicbio', color: '#22d3ee', n: 'Music Bio & Press Kit', d: 'Bio, press narrative, media pitch, interview angles', cost: 'FREE DURING BETA', costColor: 'var(--gr)', page: '/musicbio' },
-  { icon: 'syncpitch', color: '#f59e0b', n: 'Sync Pitch AI', d: 'Pitches for film, TV and advertising supervisors', cost: 'FREE DURING BETA', costColor: 'var(--gr)', page: '/syncpitch' }
+  { icon: 'crm', color: '#3b82f6', n: 'Smart CRM & Reachout', d: 'Email-only target groups, persona playbooks & tracked reachout', cost: 'FREE DURING BETA', costColor: 'var(--gr)', page: '/smartcrm', portal: 'both' },
+  { icon: 'brandkit', color: '#10b981', n: 'Brand Kit AI', d: 'Name, taglines, tone of voice, colour direction', cost: 'FREE DURING BETA', costColor: 'var(--gr)', page: '/brandkit', portal: 'both' },
+  { icon: 'social', color: '#f43f5e', n: 'Social AI', d: 'Captions, hashtags, posting times for any platform', cost: 'FREE DURING BETA', costColor: 'var(--gr)', page: '/social', portal: 'both' },
+  { icon: 'musicbio', color: '#22d3ee', n: 'EPK (Electronic Press Kit)', d: 'Hosted artist EPK, AI bio & press narrative, music embeds, templates & booking links', cost: 'FREE DURING BETA', costColor: 'var(--gr)', page: '/musicbio', portal: 'music' },
+  { icon: 'syncpitch', color: '#f59e0b', n: 'Sync Pitch AI', d: 'Pitches for film, TV and advertising supervisors', cost: 'FREE DURING BETA', costColor: 'var(--gr)', page: '/syncpitch', portal: 'music' },
+  { icon: 'bizpitch', color: '#8b5cf6', n: 'Pitch Deck AI', d: 'Investor-ready business pitch decks & executive summaries', cost: 'FREE DURING BETA', costColor: 'var(--gr)', page: '/bizpitch', portal: 'business' }
 ];
 
 function ToolsPage({ portal = 'music', subdomainPage = null, onOpenAuth, onToast }) {
@@ -342,7 +343,7 @@ function ToolsPage({ portal = 'music', subdomainPage = null, onOpenAuth, onToast
             gap: '10px', 
             marginBottom: '28px' 
           }}>
-            {TOOL_CARDS.map((tool, index) => (
+            {TOOL_CARDS.filter(t => t.portal === 'both' || t.portal === portal).map((tool, index) => (
               <div 
                 key={index}
                 style={{ 

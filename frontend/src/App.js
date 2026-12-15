@@ -30,6 +30,7 @@ import SSOAuthorizePage from './components/SSOAuthorizePage';
 import EmbedAppPage from './components/EmbedAppPage';
 import { SEORouteListener } from './components/SEO';
 import ReachoutLandingView from './views/landing/ReachoutLandingView';
+import { getPostAuthRedirect } from './utils/authRedirect';
 
 // Context
 const AuthContext = createContext(null);
@@ -67,6 +68,31 @@ api.interceptors.request.use((config) => {
 });
 
 export { api, API_URL };
+
+function ProtectedRoute({ user, loading, children }) {
+  const location = useLocation();
+  if (loading) {
+    return (
+      <div className="loading-screen">
+        <div className="loading-logo">INTER<span>MAVEN</span></div>
+        <div className="loading-spinner"></div>
+      </div>
+    );
+  }
+  if (!user) {
+    const redirect = `${location.pathname}${location.search}${location.hash}`;
+    return <Navigate to="/auth" state={{ redirect }} replace />;
+  }
+  return children;
+}
+
+function AuthRoute({ user, addToast }) {
+  const location = useLocation();
+  if (user) {
+    return <Navigate to={getPostAuthRedirect(location)} replace />;
+  }
+  return <LandingWithAuth page="home" addToast={addToast} user={user} />;
+}
 
 // Wrapper component for landing pages with optional auth modal
 function LandingWithAuth({ page, addToast, user }) {
@@ -360,18 +386,6 @@ function App() {
     checkAuth();
   }, []);
 
-  const renderProtected = (element) => {
-    if (loading) {
-      return (
-        <div className="loading-screen">
-          <div className="loading-logo">INTER<span>MAVEN</span></div>
-          <div className="loading-spinner"></div>
-        </div>
-      );
-    }
-    return user ? element : <Navigate to="/auth" />;
-  };
-
   return (
     <RegionProvider>
     <CmsProvider portal="business">
@@ -383,7 +397,11 @@ function App() {
             {/* Admin SEO Direct Route */}
             <Route
               path="/admin/seo"
-              element={renderProtected(<Dashboard initialPanel="seo" />)}
+              element={
+                <ProtectedRoute user={user} loading={loading}>
+                  <Dashboard initialPanel="seo" />
+                </ProtectedRoute>
+              }
             />
             {/* Embed App Route */}
             <Route 
@@ -400,13 +418,17 @@ function App() {
             {/* Dashboard Route */}
             <Route 
               path="/dashboard/*" 
-              element={renderProtected(<Dashboard />)}
+              element={
+                <ProtectedRoute user={user} loading={loading}>
+                  <Dashboard />
+                </ProtectedRoute>
+              }
             />
             
             {/* Auth Route - shows modal over home page */}
             <Route 
               path="/auth" 
-              element={user ? <Navigate to="/dashboard" /> : <LandingWithAuth page="home" addToast={addToast} user={user} />} 
+              element={<AuthRoute user={user} addToast={addToast} />} 
             />
             
             {/* Landing Pages */}
