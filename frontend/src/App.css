@@ -2833,7 +2833,7 @@ body,
   position: relative;
   min-height: 80vh;
   overflow: hidden;
-  margin-top: -172px;
+  margin-top: 0;
   padding-top: 120px;
   padding-bottom: 44px;
 }
@@ -3168,8 +3168,8 @@ body,
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-top: -70px;
-  padding-top: 70px;
+  margin-top: 0;
+  padding-top: 120px;
   padding-bottom: 16px;
 }
 .phi,
