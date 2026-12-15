@@ -1,8 +1,9 @@
 import PageHeader from './PageHeader';
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
-import { api } from '../../App';
+import { useAuth } from '../../App';
 import { FlatIcon } from '../FlatIcon';
+import PaymentModal from '../PaymentModal';
 import { useRegion } from '../../RegionContext';
 import { useCms } from '../../cms/CmsContext';
 import fallbackData from '../../fallbackData.json';
@@ -140,7 +141,9 @@ const calculateFallbackPricing = (targetCurrency, fallbackData) => {
 };
 
 function PricingPage({ portal = 'music', subdomainPage = null, onOpenAuth, onToast }) {
+  const { user } = useAuth();
   const { currency, countryName, country } = useRegion();
+  const [checkoutPlan, setCheckoutPlan] = useState(null);
   const isWestern = ['US', 'CA', 'GB', 'IE', 'AU', 'NZ', 'FR', 'DE', 'IT', 'ES', 'NL', 'BE', 'SE', 'NO', 'FI', 'DK', 'AT', 'CH', 'PT', 'PL', 'CZ', 'HU', 'GR'].includes(country?.toUpperCase());
   const isUSorCA = ['US', 'CA'].includes(country?.toUpperCase());
   // Mother-CMS pulls — region-aware payment callouts, editable by admin without code changes
@@ -169,33 +172,21 @@ function PricingPage({ portal = 'music', subdomainPage = null, onOpenAuth, onToa
     return () => { active = false; };
   }, [currency]);
 
-  const handlePayment = async (plan) => {
-    try {
-      const token = localStorage.getItem('token');
-      if (!token) {
-        onToast('Please sign in or create an account first.', '', '🔑');
-        onOpenAuth();
-        return;
-      }
-      onToast(`Initiating checkout for ${plan.name}...`, '', '⏳');
-
-      const res = await api.post('/api/payments/initiate', {
-        plan: plan.id,
-        amount: plan.price_amount,
-        currency: pricing?.currency || currency,
-        callback_url: window.location.origin + '/dashboard'
-      });
-
-      if (res.data && res.data.success && res.data.redirect_url) {
-        onToast('Redirecting to secure checkout...', '', '📲');
-        window.location.href = res.data.redirect_url;
-      } else {
-        throw new Error(res.data?.message || 'Failed to initiate checkout.');
-      }
-    } catch (err) {
-      console.error(err);
-      onToast(err.response?.data?.detail || err.message || 'Error starting payment session.', '', 'er');
+  const handlePayment = (plan) => {
+    const token = localStorage.getItem('token');
+    if (!token && !user) {
+      if (onToast) onToast('Please sign in or create an account first.', '', '🔑');
+      if (onOpenAuth) onOpenAuth();
+      return;
     }
+    setCheckoutPlan({
+      id: plan.id,
+      name: plan.name,
+      credits: plan.credits,
+      price_display: plan.price_display,
+      price_amount: plan.price_amount,
+      currency: pricing?.currency || currency,
+    });
   };
 
   const pageSubtitle = subdomainPage
@@ -346,6 +337,14 @@ function PricingPage({ portal = 'music', subdomainPage = null, onOpenAuth, onToa
           </div>
         </div>
       </div>
+      <PaymentModal
+        isOpen={!!checkoutPlan}
+        onClose={() => setCheckoutPlan(null)}
+        plan={checkoutPlan}
+        defaultPhone={user?.phone || ''}
+        isWestern={isWestern}
+        onToast={onToast}
+      />
     </>
   );
 }

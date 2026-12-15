@@ -28,6 +28,7 @@ import POSPanel from './POSPanel';
 import HostingPanel from './HostingPanel';
 import AppMarketplacePanel from './AppMarketplacePanel';
 import AdminPanel from './AdminPanel';
+import PaymentModal from './PaymentModal';
 import BusinessDiscoveryModal from './wizard/BusinessDiscoveryModal';
 import WizardShell from './wizard/WizardShell';
 import HOW_TO_GUIDES from './wizard/howto-content';
@@ -115,7 +116,7 @@ function Dashboard({ initialPanel = 'overview' }) {
   const [showProfilePassword, setShowProfilePassword] = useState(false);
   const [billingNotice, setBillingNotice] = useState(null);
   const [billingTransactions, setBillingTransactions] = useState([]);
-  const [billingBusy, setBillingBusy] = useState(false);
+  const [checkoutPlan, setCheckoutPlan] = useState(null);
 
   // Notifications & Top-Right Menu State
   const [notifications, setNotifications] = useState([]);
@@ -347,27 +348,25 @@ function Dashboard({ initialPanel = 'overview' }) {
     }
   }, [activePanel, settingsTab]);
 
-  const handleBillingCheckout = async (planId) => {
-    setBillingBusy(true);
+  const handleBillingCheckout = (planId) => {
     setBillingNotice(null);
+    setCheckoutPlan(
+      planId === 'pro'
+        ? { id: 'pro', name: 'Pro Bundle', credits: 2500, price_display: 'KES 1,500', price_amount: 1500, currency: 'KES' }
+        : { id: 'creator', name: 'Creator Pack', credits: 600, price_display: 'KES 500', price_amount: 500, currency: 'KES' }
+    );
+  };
+
+  const handlePaymentModalSuccess = async () => {
     try {
-      const res = await api.post('/api/payments/initiate', {
-        plan: planId,
-        callback_url: window.location.origin + '/dashboard',
-      });
-      if (res.data?.success && res.data?.redirect_url) {
-        window.location.href = res.data.redirect_url;
-      } else {
-        setBillingNotice({ type: 'error', text: 'Unable to start checkout session.' });
-      }
-    } catch (err) {
-      setBillingNotice({
-        type: 'error',
-        text: err.response?.data?.detail || 'Payment gateway is currently unavailable.',
-      });
-    } finally {
-      setBillingBusy(false);
-    }
+      const [meRes, txRes] = await Promise.all([
+        api.get('/api/auth/me'),
+        api.get('/api/payments/transactions'),
+      ]);
+      if (meRes.data) updateUser(meRes.data);
+      setBillingTransactions(txRes.data?.transactions || []);
+      setBillingNotice({ type: 'success', text: 'Payment confirmed! Your credits have been added.' });
+    } catch (e) {}
   };
 
   // Fetch notifications
@@ -2032,19 +2031,17 @@ function Dashboard({ initialPanel = 'overview' }) {
                       <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                         <button
                           type="button"
-                          disabled={billingBusy}
                           onClick={() => handleBillingCheckout('creator')}
                           style={{ backgroundColor: '#10b981', color: '#0f172a', border: 'none', padding: '10px 18px', borderRadius: '3px', fontWeight: 700, cursor: 'pointer' }}
                         >
-                          {billingBusy ? 'Starting...' : 'Buy Creator Pack (+600)'}
+                          Buy Creator Pack (+600)
                         </button>
                         <button
                           type="button"
-                          disabled={billingBusy}
                           onClick={() => handleBillingCheckout('pro')}
                           style={{ backgroundColor: '#22d3ee', color: '#0f172a', border: 'none', padding: '10px 18px', borderRadius: '3px', fontWeight: 700, cursor: 'pointer' }}
                         >
-                          {billingBusy ? 'Starting...' : 'Buy Pro Bundle (+2,500)'}
+                          Buy Pro Bundle (+2,500)
                         </button>
                         <button
                           type="button"
@@ -2172,6 +2169,14 @@ function Dashboard({ initialPanel = 'overview' }) {
           }}
         />
       )}
+      {/* Payment Checkout Modal */}
+      <PaymentModal
+        isOpen={!!checkoutPlan}
+        onClose={() => setCheckoutPlan(null)}
+        plan={checkoutPlan}
+        defaultPhone={user?.phone || ''}
+        onSuccess={handlePaymentModalSuccess}
+      />
     </div>
   );
 }

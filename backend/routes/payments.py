@@ -116,10 +116,26 @@ class PaymentInitiate(BaseModel):
     currency: Optional[str] = "KES"
     phone: Optional[str] = None
     callback_url: str
+    method: Optional[str] = "auto"  # auto | stripe | pesapal | mpesa
+
+
+@router.get("/methods")
+async def get_payment_methods():
+    """Return configured payment protocols for the checkout modal."""
+    return {
+        "stripe": _stripe_configured(),
+        "pesapal": _pesapal_configured(),
+        "mpesa": bool(os.environ.get("MPESA_CONSUMER_KEY") and os.environ.get("MPESA_CONSUMER_SECRET")),
+        "simulation": _simulation_enabled(),
+    }
 
 
 @router.post("/initiate")
-async def initiate_payment(payment: PaymentInitiate, current_user: dict = Depends(get_current_user)):
+async def initiate_payment(
+    payment: PaymentInitiate,
+    background_tasks: BackgroundTasks,
+    current_user: dict = Depends(get_current_user),
+):
     plan_id = payment.plan.lower().strip()
     if plan_id == "free":
         raise HTTPException(status_code=400, detail="Free starter pack does not require payment.")
@@ -135,6 +151,7 @@ async def initiate_payment(payment: PaymentInitiate, current_user: dict = Depend
     server_priced = price_in(plan_kes, target_currency)
     canonical_amount = server_priced["amount"]
     credits_to_add = get_plan_credits(plan_id)
+    preferred_method = (payment.method or "auto").lower().strip()
 
     transaction = {
         "user_id": current_user["_id"],
@@ -149,8 +166,99 @@ async def initiate_payment(payment: PaymentInitiate, current_user: dict = Depend
     result = db.transactions.insert_one(transaction)
     transaction_id = str(result.inserted_id)
 
+    # 0. Direct M-Pesa STK Push for plan purchase
+    if preferred_method == "mpesa":
+        raw_phone = (payment.phone or current_user.get("phone") or "").strip()
+        if not raw_phone:
+            db.transactions.delete_one({"_id": result.inserted_id})
+            raise HTTPException(status_code=400, detail="Phone number is required for M-Pesa STK Push.")
+        phone = raw_phone.lstrip("+")
+        if phone.startswith("0"):
+            phone = "254" + phone[1:]
+        elif not phone.startswith("254"):
+            phone = "254" + phone
+
+        checkout_request_id = f"ws_CO_{uuid.uuid4().hex[:16]}"
+        access_token = await get_mpesa_access_token()
+        if access_token:
+            shortcode = os.environ.get("MPESA_SHORTCODE", "174379")
+            passkey = os.environ.get("MPESA_PASSKEY", "")
+            timestamp = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
+            password = base64.b64encode(f"{shortcode}{passkey}{timestamp}".encode()).decode()
+            callback_url = os.environ.get(
+                "MPESA_CALLBACK_URL", "https://api.intermaven.io/api/payments/mpesa/callback"
+            )
+            base_url = os.environ.get("MPESA_BASE_URL", "https://sandbox.safaricom.co.ke")
+            stk_payload = {
+                "BusinessShortCode": shortcode,
+                "Password": password,
+                "Timestamp": timestamp,
+                "TransactionType": "CustomerPayBillOnline",
+                "Amount": int(round(plan_kes)),
+                "PartyA": phone,
+                "PartyB": shortcode,
+                "PhoneNumber": phone,
+                "CallBackURL": callback_url,
+                "AccountReference": "Intermaven",
+                "TransactionDesc": f"Intermaven {plan_spec['name']}",
+            }
+            try:
+                async with httpx.AsyncClient(timeout=15.0) as client:
+                    res = await client.post(
+                        f"{base_url}/mpesa/stkpush/v1/processrequest",
+                        json=stk_payload,
+                        headers={"Authorization": f"Bearer {access_token}"},
+                    )
+                    if res.status_code == 200 and res.json().get("ResponseCode") == "0":
+                        checkout_request_id = res.json().get("CheckoutRequestID", checkout_request_id)
+                        db.transactions.update_one(
+                            {"_id": result.inserted_id},
+                            {"$set": {"gateway": "mpesa", "type": "mpesa_stk", "checkout_request_id": checkout_request_id, "phone": phone}},
+                        )
+                        return {
+                            "success": True,
+                            "mode": "stk_push",
+                            "transaction_id": transaction_id,
+                            "checkout_request_id": checkout_request_id,
+                            "message": "STK Push sent. Please check your phone for the M-Pesa PIN prompt.",
+                        }
+            except Exception as mpesa_err:
+                db.transactions.update_one(
+                    {"_id": result.inserted_id},
+                    {"$set": {"mpesa_error": str(mpesa_err)}},
+                )
+
+        if _simulation_enabled():
+            db.transactions.update_one(
+                {"_id": result.inserted_id},
+                {"$set": {"gateway": "mpesa", "type": "mpesa_stk", "checkout_request_id": checkout_request_id, "phone": phone}},
+            )
+            background_tasks.add_task(
+                simulate_mpesa_completion,
+                checkout_request_id,
+                str(current_user["_id"]),
+                credits_to_add,
+                f"{plan_spec['name']} (+{credits_to_add} credits)",
+            )
+            return {
+                "success": True,
+                "mode": "stk_push",
+                "transaction_id": transaction_id,
+                "checkout_request_id": checkout_request_id,
+                "message": "Sandbox STK Push initiated. Confirming payment...",
+            }
+
+        db.transactions.update_one(
+            {"_id": result.inserted_id},
+            {"$set": {"status": "failed", "error_description": "M-Pesa Daraja credentials not configured"}},
+        )
+        raise HTTPException(
+            status_code=503,
+            detail="M-Pesa STK Push is not configured on this server. Try Card/Stripe or Pesapal, or configure MPESA_CONSUMER_KEY & MPESA_CONSUMER_SECRET.",
+        )
+
     # 1. Stripe Checkout
-    if _stripe_configured():
+    if preferred_method in ("auto", "stripe") and _stripe_configured():
         try:
             stripe_cur = target_currency.lower()
             unit_amount = (
@@ -195,7 +303,7 @@ async def initiate_payment(payment: PaymentInitiate, current_user: dict = Depend
             )
 
     # 2. Pesapal Checkout
-    if _pesapal_configured():
+    if preferred_method in ("auto", "pesapal") and _pesapal_configured():
         try:
             token = await get_pesapal_token()
             async with httpx.AsyncClient(timeout=15.0) as client:
@@ -244,6 +352,19 @@ async def initiate_payment(payment: PaymentInitiate, current_user: dict = Depend
                 {"$set": {"pesapal_error": str(pesapal_err)}},
             )
 
+    # 3. Sandbox Simulation fallback (only when PAYMENT_SIMULATION=true)
+    if _simulation_enabled():
+        db.transactions.update_one(
+            {"_id": result.inserted_id},
+            {"$set": {"gateway": "simulation"}},
+        )
+        sep = "&" if "?" in payment.callback_url else "?"
+        return {
+            "success": True,
+            "transaction_id": transaction_id,
+            "redirect_url": f"{payment.callback_url}{sep}payment=success&ref={transaction_id}&sim=1",
+        }
+
     db.transactions.update_one(
         {"_id": result.inserted_id},
         {"$set": {"status": "failed", "error_description": "No payment gateway configured or available"}},
@@ -278,6 +399,15 @@ async def verify_payment(
         }
 
     # Check Stripe session if applicable
+    if transaction.get("gateway") == "simulation" and _simulation_enabled():
+        deliver_plan_entitlement(transaction)
+        return {
+            "success": True,
+            "status": "completed",
+            "plan": transaction.get("plan"),
+            "credits_added": transaction.get("credits_to_add", 0),
+        }
+
     stripe_sid = session_id or transaction.get("stripe_session_id")
     if stripe_sid and _stripe_configured():
         try:
@@ -605,34 +735,41 @@ async def mpesa_callback(request: Request):
             elif name == "MpesaReceiptNumber":
                 receipt = value
 
-        updated = db.transactions.find_one_and_update(
-            {"_id": transaction["_id"], "status": {"$ne": "completed"}},
-            {
-                "$set": {
-                    "status": "completed",
-                    "completed_at": datetime.now(timezone.utc),
-                    "receipt_number": receipt,
-                    "callback_amount": amount,
-                }
-            },
-        )
-        if not updated:
-            return {"success": True, "message": "Already processed"}
+        if transaction.get("plan"):
+            db.transactions.update_one(
+                {"_id": transaction["_id"]},
+                {"$set": {"receipt_number": receipt, "callback_amount": amount}},
+            )
+            deliver_plan_entitlement(transaction)
+        else:
+            updated = db.transactions.find_one_and_update(
+                {"_id": transaction["_id"], "status": {"$ne": "completed"}},
+                {
+                    "$set": {
+                        "status": "completed",
+                        "completed_at": datetime.now(timezone.utc),
+                        "receipt_number": receipt,
+                        "callback_amount": amount,
+                    }
+                },
+            )
+            if not updated:
+                return {"success": True, "message": "Already processed"}
 
-        credits_to_add = int(amount if amount > 0 else transaction.get("amount", 0))
-        db.users.update_one(
-            {"_id": ObjectId(transaction["user_id"])},
-            {"$inc": {"credits": credits_to_add}},
-        )
+            credits_to_add = int(amount if amount > 0 else transaction.get("amount", 0))
+            db.users.update_one(
+                {"_id": ObjectId(transaction["user_id"])},
+                {"$inc": {"credits": credits_to_add}},
+            )
 
-        db.notifications.insert_one({
-            "user_id": ObjectId(transaction["user_id"]),
-            "icon": "📱",
-            "title": "M-Pesa Payment Received",
-            "text": f"Successfully collected KES {amount} (Receipt: {receipt}) for '{transaction.get('item')}'",
-            "read": False,
-            "created_at": datetime.now(timezone.utc),
-        })
+            db.notifications.insert_one({
+                "user_id": ObjectId(transaction["user_id"]),
+                "icon": "📱",
+                "title": "M-Pesa Payment Received",
+                "text": f"Successfully collected KES {amount} (Receipt: {receipt}) for '{transaction.get('item')}'",
+                "read": False,
+                "created_at": datetime.now(timezone.utc),
+            })
     else:
         result_desc = stk_callback.get("ResultDesc", "Transaction failed")
         db.transactions.update_one(
